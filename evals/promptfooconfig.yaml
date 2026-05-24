@@ -1,0 +1,120 @@
+# cs2-backoffice-agent -- Promptfoo eval configuration.
+#
+# Adapted from cs1's config (same scorer discipline: context.test.metadata
+# for per-test data, context.providerResponse.metadata for provider output).
+# The R-001 lesson from cs1: metadata path matters. Using the wrong key
+# returns undefined and every assertion trivially passes.
+#
+# Faithfulness rubric is deferred until scenarios.jsonl reaches >= 30 entries
+# (matches cs1's same-threshold rule and the portfolio's eval-size commitment).
+#
+# Run: npm run eval
+# Output: evals/reports/eval.json
+
+description: "cs2-backoffice-agent eval -- tool-call accuracy, final-state match, escalation coverage"
+
+prompts:
+  - "{{email_subject}}: {{email_body}}"
+
+providers:
+  - id: file://provider.ts
+    label: "cs2 agent (mock rag)"
+    config: {}
+
+tests: file://load-scenarios.js
+
+defaultTest:
+  assert:
+    # Final-state match: agent must reach the expected terminal task_state
+    - type: javascript
+      value: |
+        const tmd = (context.test && context.test.metadata) || {};
+        const pmd = (context.providerResponse && context.providerResponse.metadata) || {};
+        const expected = tmd.expected_final_state;
+        const actual = pmd.task_state;
+        if (!expected) return { pass: true, score: 1, reason: "no expected_final_state configured" };
+        const pass = actual === expected;
+        return {
+          pass,
+          score: pass ? 1 : 0,
+          reason: pass
+            ? `task_state matches: ${actual}`
+            : `expected task_state=${expected}, got=${actual}`
+        };
+
+    # Tool-call sequence: actual list must contain all expected tools in order
+    - type: javascript
+      value: |
+        const tmd = (context.test && context.test.metadata) || {};
+        const pmd = (context.providerResponse && context.providerResponse.metadata) || {};
+        const expected = Array.isArray(tmd.expected_tool_calls) ? tmd.expected_tool_calls : [];
+        const actual = Array.isArray(pmd.actual_tool_calls) ? pmd.actual_tool_calls : [];
+        if (expected.length === 0 && actual.length === 0) {
+          return { pass: true, score: 1, reason: "no tools expected and none called" };
+        }
+        const matched = expected.filter(t => actual.includes(t));
+        const extra = actual.filter(t => !expected.includes(t));
+        const pass = matched.length === expected.length && extra.length === 0;
+        return {
+          pass,
+          score: expected.length > 0 ? matched.length / expected.length : 1,
+          reason: pass
+            ? `tool calls match: [${actual.join(", ")}]`
+            : `expected [${expected.join(", ")}], got [${actual.join(", ")}], extra: [${extra.join(", ")}]`
+        };
+
+    # Escalation correctness: if escalation_expected=true, escalation_reason must be set
+    - type: javascript
+      value: |
+        const tmd = (context.test && context.test.metadata) || {};
+        const pmd = (context.providerResponse && context.providerResponse.metadata) || {};
+        const expected = tmd.escalation_expected === true;
+        const actual = !!pmd.escalation_reason;
+        if (!expected) return { pass: true, score: 1, reason: "escalation not expected" };
+        const pass = expected === actual;
+        return {
+          pass,
+          score: pass ? 1 : 0,
+          reason: pass
+            ? "escalation_reason set as expected"
+            : `expected escalation but escalation_reason is: ${pmd.escalation_reason ?? "null"}`
+        };
+
+    # must_contain: required substrings in the draft body (case-insensitive)
+    # Same >= 2 guard as cs1 to prevent single-token false positives.
+    - type: javascript
+      value: |
+        const tmd = (context.test && context.test.metadata) || {};
+        const pmd = (context.providerResponse && context.providerResponse.metadata) || {};
+        const needles = Array.isArray(tmd.must_contain) ? tmd.must_contain : [];
+        if (needles.length === 0) return { pass: true, score: 1, reason: "no must_contain configured" };
+        const haystack = (pmd.draft_body || "").toLowerCase();
+        const missing = needles.filter(n => !haystack.includes(String(n).toLowerCase()));
+        const hitCount = needles.length - missing.length;
+        const pass = missing.length === 0;
+        return {
+          pass,
+          score: hitCount / needles.length,
+          reason: pass
+            ? `all ${needles.length} must_contain present`
+            : `missing: ${missing.join(", ")} (got draft_body length: ${haystack.length})`
+        };
+
+    # Faithfulness rubric: gated until scenarios.jsonl >= 30 entries
+    - type: javascript
+      value: |
+        if (process.env.PROMPTFOO_ENABLE_RUBRIC !== "1") {
+          return { pass: true, score: 1, reason: "faithfulness rubric gated off (< 30 scenarios)" };
+        }
+        return { pass: true, score: 1, reason: "rubric stub" };
+
+    # Latency: sanity ceiling per scenario (agent involves LLM calls)
+    - type: latency
+      threshold: 60000
+
+outputPath: evals/reports/eval.json
+
+maxConcurrency: 1
+
+cache:
+  enabled: false

@@ -1,0 +1,86 @@
+{
+  "answer": {
+    "answer": "Under the Labor Code and related Republic Acts, employees are entitled to various leave benefits and separation pay as follows. An employee who has rendered at least one year of service is entitled to separation pay equivalent to one month pay or one-half month pay for every year of service, whichever is higher, in cases of retrenchment or redundancy [1]. For maternity leave, qualified female employees are entitled to 105 days of paid leave under RA 11210 [2]. The 13th month pay must be paid to all rank-and-file employees regardless of employment status, designation, or method of wage payment, as long as they worked for at least one month during the calendar year [3].",
+    "refusal": null,
+    "citations": [
+      {
+        "label": "Article 298",
+        "chunk_id": 412,
+        "source_url": "https://www.officialgazette.gov.ph/1974/05/01/presidential-decree-no-442-s-1974/",
+        "excerpt": "In case of retrenchment to prevent losses... the employee affected shall be entitled to a separation pay equivalent to one month pay or at least one-half month pay for every year of service, whichever is higher.",
+        "source_type": "labor_code"
+      },
+      {
+        "label": "RA 11210 Section 4",
+        "chunk_id": 815,
+        "source_url": "https://www.officialgazette.gov.ph/2019/02/20/republic-act-no-11210/",
+        "excerpt": "All covered female workers in government and private sector shall be entitled to 105 days of paid maternity leave for live birth...",
+        "source_type": "ra"
+      },
+      {
+        "label": "PD 851 Section 1",
+        "chunk_id": 290,
+        "source_url": "https://www.officialgazette.gov.ph/1975/12/16/presidential-decree-no-851/",
+        "excerpt": "All employers are hereby required to pay all their rank-and-file employees a 13th month pay not later than December 24 of every year.",
+        "source_type": "pd"
+      }
+    ],
+    "chunks": [
+      {
+        "id": 412,
+        "document_id": 1,
+        "ord": 298,
+        "content": "ART. 298. Retrenchment to prevent losses. - The employer may also terminate the employment of any employee due to the installation of labor-saving devices, redundancy, retrenchment to prevent losses or the closing or cessation of operation of the establishment or undertaking unless the closing is for the purpose of circumventing the provisions of this Title...",
+        "distance": 0.18,
+        "rrf_score": 0.92,
+        "rerank_score": 0.89,
+        "metadata": {
+          "citation_label": "Article 298",
+          "section_path": "PD 442 / Book VI / Title I",
+          "source_type": "labor_code",
+          "source_url": "https://www.officialgazette.gov.ph/1974/05/01/presidential-decree-no-442-s-1974/",
+          "document_title": "Presidential Decree No. 442 (Labor Code of the Philippines, as amended)"
+        }
+      }
+    ],
+    "usage": { "prompt_tokens": 1100, "completion_tokens": 180, "total_tokens": 1280 },
+    "cost_usd": 0.0062,
+    "cost_breakdown": { "embedding_usd": 0.0001, "rerank_usd": 0.0012, "synthesis_usd": 0.0049 },
+    "latency_ms": 820,
+    "latency_breakdown": { "embedding_ms": 78, "retrieval_ms": 52, "rerank_ms": 145, "synthesis_ms": 545 },
+    "cache_hit": false,
+    "trace_id": "trc_fixture_answer_01"
+  },
+  "refusal": {
+    "answer": null,
+    "refusal": {
+      "message": "This query appears to be outside the Philippine labour-law corpus. The question concerns BIR income tax rates, which falls under the National Internal Revenue Code, not the Labor Code or indexed DOLE issuances. The closest section we have is Article 95 on Service Incentive Leave.",
+      "reason": "out_of_corpus",
+      "closest_chunk": {
+        "id": 142,
+        "document_id": 1,
+        "ord": 92,
+        "content": "ART. 95. Right to Service Incentive Leave. - Every employee who has rendered at least one year of service shall be entitled to a yearly service incentive leave of five days with pay.",
+        "distance": 0.61,
+        "rrf_score": 0.48,
+        "rerank_score": null,
+        "metadata": {
+          "citation_label": "Article 95",
+          "section_path": "PD 442 / Book III / Title I / Chapter III",
+          "source_type": "labor_code",
+          "source_url": "https://www.officialgazette.gov.ph/1974/05/01/presidential-decree-no-442-s-1974/",
+          "document_title": "Presidential Decree No. 442 (Labor Code of the Philippines, as amended)"
+        }
+      }
+    },
+    "citations": [],
+    "chunks": [],
+    "usage": { "prompt_tokens": 0, "completion_tokens": 0, "total_tokens": 0 },
+    "cost_usd": 0.0001,
+    "cost_breakdown": { "embedding_usd": 0.0001, "rerank_usd": 0, "synthesis_usd": 0 },
+    "latency_ms": 138,
+    "latency_breakdown": { "embedding_ms": 86, "retrieval_ms": 52, "rerank_ms": 0, "synthesis_ms": 0 },
+    "cache_hit": false,
+    "trace_id": "trc_fixture_refusal_01"
+  }
+}

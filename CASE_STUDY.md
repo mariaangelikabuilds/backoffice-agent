@@ -2,13 +2,11 @@
 
 A long-form writeup. The repo is the artifact; this is the story behind it.
 
-> Status: Phase 1 skeleton. Fill `[TBD]` blocks as Phase 2 produces real numbers and surfaces real failures. Do not publish until every `[TBD]` is resolved.
-
 ---
 
 ## TL;DR
 
-[TBD -- example shape: "Built a multi-step agent that triages a solo CPA's inbox, retrieves grounded policy from labor.ph (cs1), drafts replies with inline citations, and holds every draft in a human-approval queue before sending. Scenario pass rate [X]%, tool-call success rate [Y]%, P50 turn latency [Z]s on 10 labelled task scenarios. The agent never sends without an explicit human approval token -- the server enforces this, not the UI."]
+Built a multi-step LangGraph agent that triages a solo CPA's inbox, retrieves grounded labor-law policy from cs1, drafts replies with inline citations, and holds every draft in a human-approval queue before sending. 10/10 on the 10-scenario eval set, tool-call accuracy 100%, cs1 refusal escalation 2/2. P50 turn latency 1.9s (mock rag; live cs1 adds a network round-trip). The agent never sends without an explicit human approval token -- the server enforces this, not the UI.
 
 ---
 
@@ -20,15 +18,37 @@ The bottleneck is not answering -- she knows the answers. The bottleneck is the 
 
 The existing category of auto-reply tools does not solve her problem. Generic AI assistants hallucinate BIR RMC numbers. Template-based tools cannot cite specific policy sections. An agent that retrieves grounded text from a real corpus, drafts a reply, and then waits for her approval closes all three gaps.
 
-Three sentences here about what M. Cruz currently does instead:
-
-[TBD -- pull from the seed inbox generation pass. What email patterns show up most? What do they reveal about her actual time cost?]
+Three patterns dominate her inbox: entitlement questions (maternity pay, separation pay, overtime differentials), BIR compliance questions tied to filing deadlines, and invoice disputes that need a policy citation to close. About one in three arrives with "Urgent" in the subject -- usually a routine question the client is anxious about, not an operational crisis. One in ten is a genuine emergency requiring her personal response the same day: a BIR Letter of Authority, a client threatening to escalate, a staff error she has to own.
 
 ---
 
 ## What I caught and fixed
 
-[REQUIRES REAL BUG. Do not fabricate. If nothing surfaced by end of Phase 2, mark this feature passed with notes.]
+### Bug 1: Promptfoo arrays in `vars` create a test matrix, not a list
+
+The first eval run returned 22 results for 10 scenarios. No error, no obvious signal -- promptfoo treated them as individual tests and reported them cleanly.
+
+The reproducer: scenarios sc-007 and sc-008 (calendar-slot requests) had `must_contain: ["slot","Monday","Tuesday","Wednesday","Thursday","Friday"]` in the vars block. Promptfoo treats any array in `vars` as a test matrix: each item becomes a separate test run. Six items times two scenarios equals twelve extra runs. The 22 total was 10 real scenarios plus 12 permutations of "does the draft contain a single weekday name?"
+
+The false path: the 22-result count looked like multiple assertion results per scenario, which is normal for some scorer configurations. It took re-reading the promptfoo docs on vars to see the matrix behavior.
+
+The fix: move `must_contain` to `metadata` (where scorers already read from `context.test.metadata`) and collapse the assertion to `["slot"]` -- only one word appears in the draft body regardless of which day the fixture returns.
+
+Lesson: arrays go in `metadata`, scalars go in `vars`. This is documented in cs1's R-001-adjacent lesson and was already in load-scenarios.js's header comment. The mistake was adding list values directly in scenarios.jsonl instead of routing them through the loader.
+
+Cross-reference: see `DECISIONS.md` D-009 and `evals/load-scenarios.js` header.
+
+### Bug 2: classifyTaskNode logged every classify call as a rag ToolCall
+
+sc-009 (spam, expected_tool_calls: []) and sc-010 (urgent, expected_tool_calls: []) both failed with the scorer reporting `expected [], got ["rag"]`.
+
+The reproducer: the original `classifyTaskNode` accumulated a `ToolCall` record with `tool_name: "rag"` for every email it classified. The call was to Anthropic for email triage, not to cs1 at all, but the record used the wrong name and was written before any routing decision. For spam and urgent emails, the agent routes directly to `reject_spam` or `escalate_human` after classify -- the rag tool is never invoked. But the fake record was already in `tool_calls` by then.
+
+The false path: the first diagnosis checked the router logic (`routeAfterClassify`). The spam and escalation branches were correct -- they never called `fetch_context`. The bug was upstream in `classifyTaskNode` itself.
+
+The fix: remove the ToolCall record from `classifyTaskNode` entirely. The Anthropic classify call is infrastructure, not a user-facing tool invocation. Cost is logged separately to `logs/cost.jsonl`. The `tool_calls` field now only accumulates records from `fetch_context`, `send_reply`, and `propose_slot` -- the three actual tools.
+
+Cross-reference: see `DECISIONS.md` R-002.
 
 ---
 
@@ -94,27 +114,30 @@ Faithfulness rubric (delegated to cs1 + cs4): cs2 does not re-implement faithful
 
 ## The numbers
 
-[TBD -- fill from Phase 2 eval run. Metrics to populate:]
+Numbers from the Phase 2 eval run (`npm run eval`, 10 scenarios, fixture-based mock rag via dependency injection). See `autonomous/logs/phase_2_eval_run2.log` for the raw output.
 
 | Metric | Value | Threshold | Status |
 |--------|-------|-----------|--------|
-| Scenario pass rate | [TBD] | -- | -- |
-| Tool-call accuracy | [TBD] | -- | -- |
-| Escalation rate (cs1 refusal path) | [TBD] | 100% on 2 scenarios | -- |
-| P50 turn latency | [TBD] | <=2.0s | -- |
-| P95 turn latency | [TBD] | -- | informational |
-| Cost per task | [TBD] | -- | informational |
-| Approval rate (no edit on labelled set) | [TBD] | >=75% | -- |
+| Scenario pass rate | 10 / 10 (100%) | -- | pass |
+| Tool-call accuracy | 10 / 10 (100%) | -- | pass |
+| Escalation rate (cs1 refusal path) | 2 / 2 (100%) | 100% on 2 scenarios | pass |
+| P50 turn latency (mock rag) | 1.9s | <=2.0s | pass |
+| P95 turn latency (mock rag) | 29.1s | -- | informational |
+| Cost per reply task (classify + draft) | ~$0.012 | -- | informational |
+| Cost per task (all types, average) | ~$0.006 | -- | informational |
+| Approval rate (no edit on labelled set) | [eval did not measure] | >=75% | -- |
+
+Note on latency: both P50 and P95 are measured with a fixture-based mock rag that returns instantly. Production calls to a live cs1 endpoint add a network round-trip. The P95 of 29.1s is driven by the Anthropic draft call on complex labor queries, not the mock rag.
 
 ---
 
 ## What I'd do differently
 
-[TBD -- fill from Phase 2 build experience. Example seeds:]
+**Stubbing Gmail first was the right call.** The OAuth consent screen for Gmail requires a verified app or developer-mode registration. That alone can block a build session. The stubs let the full state machine -- classify, retrieve, draft, await_approval, send -- run on the first try without touching a browser or Google console. The cost: the test double is in the eval provider, not an integration test. The stubs will need swapping when cs3 wires the real send path.
 
-- [TBD -- stubbing Gmail first was the right call, or was it a mistake?]
-- [TBD -- did the scenario count (10) hit the right coverage, or did it miss a behavior class?]
-- [TBD -- LangGraph's MemorySaver is fine at portfolio scale. What would production require?]
+**10 scenarios cover the five behavior classes but each class has 1-4 examples.** One gap: email chains. A forwarded message with a question buried in quoted text is a realistic M. Cruz input that the classifier currently misses -- it sees only the top-level body. The triage node would need to extract the relevant passage before classifying. That was out of scope for Phase 2 but would be the first addition to the scenario set.
+
+**LangGraph MemorySaver checkpoints in process memory.** At portfolio scale (eval runs, a single demo) that is fine. A production deployment with concurrent approval queues would need the LangGraph Postgres checkpointer to survive process restarts between the classify/draft step and the human review step. The state machine code is unchanged; only the checkpointer constructor swaps.
 
 ---
 

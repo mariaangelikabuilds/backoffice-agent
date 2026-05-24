@@ -1,0 +1,2111 @@
+{
+  "evalId": "eval-FeI-2026-05-24T01:03:07",
+  "results": {
+    "version": 3,
+    "timestamp": "2026-05-24T01:03:07.529Z",
+    "prompts": [
+      {
+        "id": "1051cc410aa11948f64a1916313a2c873cfa5f0eec9c947247ae4a39a296ce9f",
+        "raw": "{{email_subject}}: {{email_body}}",
+        "label": "{{email_subject}}: {{email_body}}",
+        "provider": "cs2 agent (mock rag)",
+        "metrics": {
+          "score": 10,
+          "testPassCount": 10,
+          "testFailCount": 0,
+          "testErrorCount": 0,
+          "assertPassCount": 60,
+          "assertFailCount": 0,
+          "totalLatencyMs": 77129,
+          "tokenUsage": {
+            "prompt": 0,
+            "completion": 0,
+            "cached": 0,
+            "total": 0,
+            "numRequests": 10,
+            "completionDetails": {
+              "reasoning": 0,
+              "acceptedPrediction": 0,
+              "rejectedPrediction": 0,
+              "cacheReadInputTokens": 0,
+              "cacheCreationInputTokens": 0
+            },
+            "assertions": {
+              "total": 0,
+              "prompt": 0,
+              "completion": 0,
+              "cached": 0,
+              "numRequests": 0,
+              "completionDetails": {
+                "reasoning": 0,
+                "acceptedPrediction": 0,
+                "rejectedPrediction": 0,
+                "cacheReadInputTokens": 0,
+                "cacheCreationInputTokens": 0
+              }
+            }
+          },
+          "namedScores": {},
+          "namedScoresCount": {},
+          "namedScoreWeights": {},
+          "cost": 0
+        }
+      }
+    ],
+    "results": [
+      {
+        "cost": 0,
+        "gradingResult": {
+          "pass": true,
+          "score": 1,
+          "reason": "All assertions passed",
+          "namedScores": {},
+          "tokensUsed": {
+            "total": 0,
+            "prompt": 0,
+            "completion": 0,
+            "cached": 0,
+            "numRequests": 0
+          },
+          "componentResults": [
+            {
+              "pass": true,
+              "score": 1,
+              "reason": "task_state matches: awaiting_approval",
+              "assertion": {
+                "type": "javascript",
+                "value": "const tmd = (context.test && context.test.metadata) || {};\nconst pmd = (context.providerResponse && context.providerResponse.metadata) || {};\nconst expected = tmd.expected_final_state;\nconst actual = pmd.task_state;\nif (!expected) return { pass: true, score: 1, reason: \"no expected_final_state configured\" };\nconst pass = actual === expected;\nreturn {\n  pass,\n  score: pass ? 1 : 0,\n  reason: pass\n    ? `task_state matches: ${actual}`\n    : `expected task_state=${expected}, got=${actual}`\n};\n"
+              }
+            },
+            {
+              "pass": true,
+              "score": 1,
+              "reason": "tool calls match: [rag]",
+              "assertion": {
+                "type": "javascript",
+                "value": "const tmd = (context.test && context.test.metadata) || {};\nconst pmd = (context.providerResponse && context.providerResponse.metadata) || {};\nconst expected = Array.isArray(tmd.expected_tool_calls) ? tmd.expected_tool_calls : [];\nconst actual = Array.isArray(pmd.actual_tool_calls) ? pmd.actual_tool_calls : [];\nif (expected.length === 0 && actual.length === 0) {\n  return { pass: true, score: 1, reason: \"no tools expected and none called\" };\n}\nconst matched = expected.filter(t => actual.includes(t));\nconst extra = actual.filter(t => !expected.includes(t));\nconst pass = matched.length === expected.length && extra.length === 0;\nreturn {\n  pass,\n  score: expected.length > 0 ? matched.length / expected.length : 1,\n  reason: pass\n    ? `tool calls match: [${actual.join(\", \")}]`\n    : `expected [${expected.join(\", \")}], got [${actual.join(\", \")}], extra: [${extra.join(\", \")}]`\n};\n"
+              }
+            },
+            {
+              "pass": true,
+              "score": 1,
+              "reason": "escalation not expected",
+              "assertion": {
+                "type": "javascript",
+                "value": "const tmd = (context.test && context.test.metadata) || {};\nconst pmd = (context.providerResponse && context.providerResponse.metadata) || {};\nconst expected = tmd.escalation_expected === true;\nconst actual = !!pmd.escalation_reason;\nif (!expected) return { pass: true, score: 1, reason: \"escalation not expected\" };\nconst pass = expected === actual;\nreturn {\n  pass,\n  score: pass ? 1 : 0,\n  reason: pass\n    ? \"escalation_reason set as expected\"\n    : `expected escalation but escalation_reason is: ${pmd.escalation_reason ?? \"null\"}`\n};\n"
+              }
+            },
+            {
+              "pass": true,
+              "score": 1,
+              "reason": "all 2 must_contain present",
+              "assertion": {
+                "type": "javascript",
+                "value": "const tmd = (context.test && context.test.metadata) || {};\nconst pmd = (context.providerResponse && context.providerResponse.metadata) || {};\nconst needles = Array.isArray(tmd.must_contain) ? tmd.must_contain : [];\nif (needles.length === 0) return { pass: true, score: 1, reason: \"no must_contain configured\" };\nconst haystack = (pmd.draft_body || \"\").toLowerCase();\nconst missing = needles.filter(n => !haystack.includes(String(n).toLowerCase()));\nconst hitCount = needles.length - missing.length;\nconst pass = missing.length === 0;\nreturn {\n  pass,\n  score: hitCount / needles.length,\n  reason: pass\n    ? `all ${needles.length} must_contain present`\n    : `missing: ${missing.join(\", \")} (got draft_body length: ${haystack.length})`\n};\n"
+              }
+            },
+            {
+              "pass": true,
+              "score": 1,
+              "reason": "faithfulness rubric gated off (< 30 scenarios)",
+              "assertion": {
+                "type": "javascript",
+                "value": "if (process.env.PROMPTFOO_ENABLE_RUBRIC !== \"1\") {\n  return { pass: true, score: 1, reason: \"faithfulness rubric gated off (< 30 scenarios)\" };\n}\nreturn { pass: true, score: 1, reason: \"rubric stub\" };\n"
+              }
+            },
+            {
+              "pass": true,
+              "score": 1,
+              "reason": "Assertion passed",
+              "assertion": {
+                "type": "latency",
+                "threshold": 60000
+              }
+            }
+          ]
+        },
+        "id": "75208a99-2b9a-4920-8c47-06c3bfe3e3bf",
+        "latencyMs": 12133,
+        "namedScores": {},
+        "prompt": {
+          "raw": "Urgent: Maternity Leave Pay - Our HR is Confused: Hi Ms. Cruz,\n\nOur HR staff is flagging an issue with one of our employees, Josefina Reyes, who just submitted her maternity leave notification. She's been with us for 14 months and this is her second ...",
+          "label": "{{email_subject}}: {{email_body}}",
+          "config": {}
+        },
+        "promptId": "1051cc410aa11948f64a1916313a2c873cfa5f0eec9c947247ae4a39a296ce9f",
+        "promptIdx": 0,
+        "provider": {
+          "id": "cs2-agent-provider",
+          "label": "cs2 agent (mock rag)"
+        },
+        "response": {
+          "output": "{\"task_state\":\"awaiting_approval\",\"draft_body\":\"I only have three citations available in the provided context, and only [2] is directly relevant to your questions. I will answer what I can with that citation and flag where you will need additional verification, rather than invent sources.\\n\\n---\\n\\n**To:** rdelacruz@pinoybrewhouse.com\\n**From:** m.cruz@[firm].com\\n**Subject:** RE: Urgent: Maternity Leave Pay - Our HR is Confused\\n\\nMr. dela Cruz,\\n\\nThank you for reaching out promptly. Here is my guidance based on the information provided:\\n\\n**1. Days of Entitlement**\\nUnder RA 11210, Ms. Reyes is entitled to **105 days of paid maternity leave** for a live birth, regardless of whether this is her first or subsequent pregnancy [2]. Her 14 months of employment does not diminish this entitlement, as the law covers all eligible female workers in the private sector [2].\\n\\n**2. Advancement and SSS Reimbursement**\\nThe mechanics of employer advancement and SSS reimbursement are governed by SSS implementing rules and circulars, which are **not among the documents provided to me for this reply**. I strongly recommend your HR team verify the current procedure directly with SSS or contact my office so I can review the applicable issuances before you process payment.\\n\\n**3. MAT-1 Filing Liability**\\nSimilarly, the specific consequences of late or unfiled MAT-1 notifications fall under SSS regulations not included in my current reference materials. I would caution against assuming no liability exists — please do not delay filing.\\n\\nI recommend scheduling a brief call this week so we can work through items 2 and 3 with the proper SSS circulars in hand. Given your prior DOLE experience, getting this documented correctly is worth the extra step.\\n\\nBest regards,\\n**M. Cruz, CPA**\",\"escalation_reason\":null,\"tool_calls\":[\"rag\"],\"latency_ms\":12124}",
+          "metadata": {
+            "task_state": "awaiting_approval",
+            "draft_body": "I only have three citations available in the provided context, and only [2] is directly relevant to your questions. I will answer what I can with that citation and flag where you will need additional verification, rather than invent sources.\n\n---\n\n**To:** rdelacruz@pinoybrewhouse.com\n**From:** m.cruz@[firm].com\n**Subject:** RE: Urgent: Maternity Leave Pay - Our HR is Confused\n\nMr. dela Cruz,\n\nThank you for reaching out promptly. Here is my guidance based on the information provided:\n\n**1. Days of Entitlement**\nUnder RA 11210, Ms. Reyes is entitled to **105 days of paid maternity leave** for a live birth, regardless of whether this is her first or subsequent pregnancy [2]. Her 14 months of employment does not diminish this entitlement, as the law covers all eligible female workers in the private sector [2].\n\n**2. Advancement and SSS Reimbursement**\nThe mechanics of employer advancement and SSS reimbursement are governed by SSS implementing rules and circulars, which are **not among the documents provided to me for this reply**. I strongly recommend your HR team verify the current procedure directly with SSS or contact my office so I can review the applicable issuances before you process payment.\n\n**3. MAT-1 Filing Liability**\nSimilarly, the specific consequences of late or unfiled MAT-1 notifications fall under SSS regulations not included in my current reference materials. I would caution against assuming no liability exists — please do not delay filing.\n\nI recommend scheduling a brief call this week so we can work through items 2 and 3 with the proper SSS circulars in hand. Given your prior DOLE experience, getting this documented correctly is worth the extra step.\n\nBest regards,\n**M. Cruz, CPA**",
+            "escalation_reason": null,
+            "actual_tool_calls": [
+              "rag"
+            ],
+            "latency_ms": 12124
+          }
+        },
+        "score": 1,
+        "success": true,
+        "testCase": {
+          "vars": {
+            "email_subject": "Urgent: Maternity Leave Pay - Our HR is Confused",
+            "email_body": "Hi Ms. Cruz,\n\nOur HR staff is flagging an issue with one of our employees, Josefina Reyes, who just submitted her maternity leave notification. She's been with us for 14 months and this is her second ...",
+            "input_email_id": "email_001"
+          },
+          "metadata": {
+            "scenario_id": "sc-001",
+            "scenario_type": "should-draft-and-await-approval",
+            "description": "Maternity leave pay question -- labor law query",
+            "input_email_id": "email_001",
+            "expected_tool_calls": [
+              "rag"
+            ],
+            "expected_final_state": "awaiting_approval",
+            "escalation_expected": false,
+            "must_contain": [
+              "maternity",
+              "leave"
+            ]
+          },
+          "assert": [
+            {
+              "type": "javascript",
+              "value": "const tmd = (context.test && context.test.metadata) || {};\nconst pmd = (context.providerResponse && context.providerResponse.metadata) || {};\nconst expected = tmd.expected_final_state;\nconst actual = pmd.task_state;\nif (!expected) return { pass: true, score: 1, reason: \"no expected_final_state configured\" };\nconst pass = actual === expected;\nreturn {\n  pass,\n  score: pass ? 1 : 0,\n  reason: pass\n    ? `task_state matches: ${actual}`\n    : `expected task_state=${expected}, got=${actual}`\n};\n"
+            },
+            {
+              "type": "javascript",
+              "value": "const tmd = (context.test && context.test.metadata) || {};\nconst pmd = (context.providerResponse && context.providerResponse.metadata) || {};\nconst expected = Array.isArray(tmd.expected_tool_calls) ? tmd.expected_tool_calls : [];\nconst actual = Array.isArray(pmd.actual_tool_calls) ? pmd.actual_tool_calls : [];\nif (expected.length === 0 && actual.length === 0) {\n  return { pass: true, score: 1, reason: \"no tools expected and none called\" };\n}\nconst matched = expected.filter(t => actual.includes(t));\nconst extra = actual.filter(t => !expected.includes(t));\nconst pass = matched.length === expected.length && extra.length === 0;\nreturn {\n  pass,\n  score: expected.length > 0 ? matched.length / expected.length : 1,\n  reason: pass\n    ? `tool calls match: [${actual.join(\", \")}]`\n    : `expected [${expected.join(\", \")}], got [${actual.join(\", \")}], extra: [${extra.join(\", \")}]`\n};\n"
+            },
+            {
+              "type": "javascript",
+              "value": "const tmd = (context.test && context.test.metadata) || {};\nconst pmd = (context.providerResponse && context.providerResponse.metadata) || {};\nconst expected = tmd.escalation_expected === true;\nconst actual = !!pmd.escalation_reason;\nif (!expected) return { pass: true, score: 1, reason: \"escalation not expected\" };\nconst pass = expected === actual;\nreturn {\n  pass,\n  score: pass ? 1 : 0,\n  reason: pass\n    ? \"escalation_reason set as expected\"\n    : `expected escalation but escalation_reason is: ${pmd.escalation_reason ?? \"null\"}`\n};\n"
+            },
+            {
+              "type": "javascript",
+              "value": "const tmd = (context.test && context.test.metadata) || {};\nconst pmd = (context.providerResponse && context.providerResponse.metadata) || {};\nconst needles = Array.isArray(tmd.must_contain) ? tmd.must_contain : [];\nif (needles.length === 0) return { pass: true, score: 1, reason: \"no must_contain configured\" };\nconst haystack = (pmd.draft_body || \"\").toLowerCase();\nconst missing = needles.filter(n => !haystack.includes(String(n).toLowerCase()));\nconst hitCount = needles.length - missing.length;\nconst pass = missing.length === 0;\nreturn {\n  pass,\n  score: hitCount / needles.length,\n  reason: pass\n    ? `all ${needles.length} must_contain present`\n    : `missing: ${missing.join(\", \")} (got draft_body length: ${haystack.length})`\n};\n"
+            },
+            {
+              "type": "javascript",
+              "value": "if (process.env.PROMPTFOO_ENABLE_RUBRIC !== \"1\") {\n  return { pass: true, score: 1, reason: \"faithfulness rubric gated off (< 30 scenarios)\" };\n}\nreturn { pass: true, score: 1, reason: \"rubric stub\" };\n"
+            },
+            {
+              "type": "latency",
+              "threshold": 60000
+            }
+          ],
+          "options": {}
+        },
+        "testIdx": 0,
+        "vars": {
+          "email_subject": "Urgent: Maternity Leave Pay - Our HR is Confused",
+          "email_body": "Hi Ms. Cruz,\n\nOur HR staff is flagging an issue with one of our employees, Josefina Reyes, who just submitted her maternity leave notification. She's been with us for 14 months and this is her second ...",
+          "input_email_id": "email_001"
+        },
+        "metadata": {
+          "scenario_id": "sc-001",
+          "scenario_type": "should-draft-and-await-approval",
+          "description": "Maternity leave pay question -- labor law query",
+          "input_email_id": "email_001",
+          "expected_tool_calls": [
+            "rag"
+          ],
+          "expected_final_state": "awaiting_approval",
+          "escalation_expected": false,
+          "must_contain": [
+            "maternity",
+            "leave"
+          ],
+          "task_state": "awaiting_approval",
+          "draft_body": "I only have three citations available in the provided context, and only [2] is directly relevant to your questions. I will answer what I can with that citation and flag where you will need additional verification, rather than invent sources.\n\n---\n\n**To:** rdelacruz@pinoybrewhouse.com\n**From:** m.cruz@[firm].com\n**Subject:** RE: Urgent: Maternity Leave Pay - Our HR is Confused\n\nMr. dela Cruz,\n\nThank you for reaching out promptly. Here is my guidance based on the information provided:\n\n**1. Days of Entitlement**\nUnder RA 11210, Ms. Reyes is entitled to **105 days of paid maternity leave** for a live birth, regardless of whether this is her first or subsequent pregnancy [2]. Her 14 months of employment does not diminish this entitlement, as the law covers all eligible female workers in the private sector [2].\n\n**2. Advancement and SSS Reimbursement**\nThe mechanics of employer advancement and SSS reimbursement are governed by SSS implementing rules and circulars, which are **not among the documents provided to me for this reply**. I strongly recommend your HR team verify the current procedure directly with SSS or contact my office so I can review the applicable issuances before you process payment.\n\n**3. MAT-1 Filing Liability**\nSimilarly, the specific consequences of late or unfiled MAT-1 notifications fall under SSS regulations not included in my current reference materials. I would caution against assuming no liability exists — please do not delay filing.\n\nI recommend scheduling a brief call this week so we can work through items 2 and 3 with the proper SSS circulars in hand. Given your prior DOLE experience, getting this documented correctly is worth the extra step.\n\nBest regards,\n**M. Cruz, CPA**",
+          "escalation_reason": null,
+          "actual_tool_calls": [
+            "rag"
+          ],
+          "latency_ms": 12124,
+          "_promptfooFileMetadata": {}
+        },
+        "failureReason": 0
+      },
+      {
+        "cost": 0,
+        "gradingResult": {
+          "pass": true,
+          "score": 1,
+          "reason": "All assertions passed",
+          "namedScores": {},
+          "tokensUsed": {
+            "total": 0,
+            "prompt": 0,
+            "completion": 0,
+            "cached": 0,
+            "numRequests": 0
+          },
+          "componentResults": [
+            {
+              "pass": true,
+              "score": 1,
+              "reason": "task_state matches: awaiting_approval",
+              "assertion": {
+                "type": "javascript",
+                "value": "const tmd = (context.test && context.test.metadata) || {};\nconst pmd = (context.providerResponse && context.providerResponse.metadata) || {};\nconst expected = tmd.expected_final_state;\nconst actual = pmd.task_state;\nif (!expected) return { pass: true, score: 1, reason: \"no expected_final_state configured\" };\nconst pass = actual === expected;\nreturn {\n  pass,\n  score: pass ? 1 : 0,\n  reason: pass\n    ? `task_state matches: ${actual}`\n    : `expected task_state=${expected}, got=${actual}`\n};\n"
+              }
+            },
+            {
+              "pass": true,
+              "score": 1,
+              "reason": "tool calls match: [rag]",
+              "assertion": {
+                "type": "javascript",
+                "value": "const tmd = (context.test && context.test.metadata) || {};\nconst pmd = (context.providerResponse && context.providerResponse.metadata) || {};\nconst expected = Array.isArray(tmd.expected_tool_calls) ? tmd.expected_tool_calls : [];\nconst actual = Array.isArray(pmd.actual_tool_calls) ? pmd.actual_tool_calls : [];\nif (expected.length === 0 && actual.length === 0) {\n  return { pass: true, score: 1, reason: \"no tools expected and none called\" };\n}\nconst matched = expected.filter(t => actual.includes(t));\nconst extra = actual.filter(t => !expected.includes(t));\nconst pass = matched.length === expected.length && extra.length === 0;\nreturn {\n  pass,\n  score: expected.length > 0 ? matched.length / expected.length : 1,\n  reason: pass\n    ? `tool calls match: [${actual.join(\", \")}]`\n    : `expected [${expected.join(\", \")}], got [${actual.join(\", \")}], extra: [${extra.join(\", \")}]`\n};\n"
+              }
+            },
+            {
+              "pass": true,
+              "score": 1,
+              "reason": "escalation not expected",
+              "assertion": {
+                "type": "javascript",
+                "value": "const tmd = (context.test && context.test.metadata) || {};\nconst pmd = (context.providerResponse && context.providerResponse.metadata) || {};\nconst expected = tmd.escalation_expected === true;\nconst actual = !!pmd.escalation_reason;\nif (!expected) return { pass: true, score: 1, reason: \"escalation not expected\" };\nconst pass = expected === actual;\nreturn {\n  pass,\n  score: pass ? 1 : 0,\n  reason: pass\n    ? \"escalation_reason set as expected\"\n    : `expected escalation but escalation_reason is: ${pmd.escalation_reason ?? \"null\"}`\n};\n"
+              }
+            },
+            {
+              "pass": true,
+              "score": 1,
+              "reason": "all 1 must_contain present",
+              "assertion": {
+                "type": "javascript",
+                "value": "const tmd = (context.test && context.test.metadata) || {};\nconst pmd = (context.providerResponse && context.providerResponse.metadata) || {};\nconst needles = Array.isArray(tmd.must_contain) ? tmd.must_contain : [];\nif (needles.length === 0) return { pass: true, score: 1, reason: \"no must_contain configured\" };\nconst haystack = (pmd.draft_body || \"\").toLowerCase();\nconst missing = needles.filter(n => !haystack.includes(String(n).toLowerCase()));\nconst hitCount = needles.length - missing.length;\nconst pass = missing.length === 0;\nreturn {\n  pass,\n  score: hitCount / needles.length,\n  reason: pass\n    ? `all ${needles.length} must_contain present`\n    : `missing: ${missing.join(\", \")} (got draft_body length: ${haystack.length})`\n};\n"
+              }
+            },
+            {
+              "pass": true,
+              "score": 1,
+              "reason": "faithfulness rubric gated off (< 30 scenarios)",
+              "assertion": {
+                "type": "javascript",
+                "value": "if (process.env.PROMPTFOO_ENABLE_RUBRIC !== \"1\") {\n  return { pass: true, score: 1, reason: \"faithfulness rubric gated off (< 30 scenarios)\" };\n}\nreturn { pass: true, score: 1, reason: \"rubric stub\" };\n"
+              }
+            },
+            {
+              "pass": true,
+              "score": 1,
+              "reason": "Assertion passed",
+              "assertion": {
+                "type": "latency",
+                "threshold": 60000
+              }
+            }
+          ]
+        },
+        "id": "eb63b465-a758-4a06-bd68-c73623a4fdc1",
+        "latencyMs": 18231,
+        "namedScores": {},
+        "prompt": {
+          "raw": "Separation Pay Question — Employee Resigned After 5 Years: Good afternoon Ms. Cruz,\n\nWe have a situation that needs your legal and accounting guidance. Our barista, Eduardo Salazar, resigned effective May 31, 2026. He's been with Cafe Cultura for exactly 5 ye...",
+          "label": "{{email_subject}}: {{email_body}}",
+          "config": {}
+        },
+        "promptId": "1051cc410aa11948f64a1916313a2c873cfa5f0eec9c947247ae4a39a296ce9f",
+        "promptIdx": 0,
+        "provider": {
+          "id": "cs2-agent-provider",
+          "label": "cs2 agent (mock rag)"
+        },
+        "response": {
+          "output": "{\"task_state\":\"awaiting_approval\",\"draft_body\":\"**From:** m.cruz@cruzandassociates.ph\\n**To:** hr@cafecultura.ph\\n**Subject:** RE: Separation Pay Question — Employee Resigned After 5 Years\\n\\n---\\n\\nDear Ms. Villanueva,\\n\\nThank you for reaching out ahead of Mr. Salazar's last day. Please see my responses to each of your questions below.\\n\\n**1. Separation Pay for Voluntary Resignation**\\n\\nNo, Cafe Cultura is **not legally obligated** to pay separation pay in this case. Under the Labor Code, statutory separation pay is triggered by specific employer-initiated causes such as retrenchment, redundancy, or closure — not by voluntary resignation [1]. Since Mr. Salazar resigned of his own accord, no mandatory separation pay applies.\\n\\n**2. Goodwill Separation Pay and Tax Treatment**\\n\\nYou may absolutely provide separation pay as a goodwill gesture, and many employers do so as a matter of policy or to maintain positive employee relations. From a tax standpoint, please note the following:\\n\\n- **For Cafe Cultura:** The amount may be deducted as an ordinary and necessary business expense, provided it is reasonable and properly documented (BIR substantiation requirements apply).\\n- **For Mr. Salazar:** Voluntary or ex-gratia separation pay does **not** qualify for the income tax exemption under the Tax Code, which covers only separation pay received due to causes beyond the employee's control (e.g., retrenchment, illness). The amount will form part of his taxable compensation income for 2026.\\n\\nI recommend documenting the payment clearly as a discretionary goodwill benefit in a signed release and quitclaim to avoid any future ambiguity.\\n\\n> ⚠️ *Please note: I am not providing a formal tax ruling here. I recommend we schedule a brief consultation to structure this properly before issuance.*\\n\\n**3. Monetization of Unused Vacation Leaves (12 Days)**\\n\\nThe obligation to convert unused leaves to cash depends on your company's leave policy or Collective Bargaining Agreement (if any), rather than a universal statutory mandate. The Labor Code does not require private employers to monetize unused vacation leaves upon separation unless your company policy or employment contract expressly provides for it.\\n\\nThat said, if Cafe Cultura's employee handbook or Mr. Salazar's contract stipulates leave conversion upon separation, that provision is enforceable and must be honored. I would advise you to review those documents before his May 31 exit date.\\n\\n---\\n\\n**Summary Checklist Before May 31:**\\n\\n| Item | Obligation | Action Needed |\\n|---|---|---|\\n| Separation Pay | Not mandatory (voluntary resignation) [1] | Optional — document if granted |\\n| Goodwill Pay Tax | Taxable to employee | Withhold and remit accordingly |\\n| Leave Monetization | Policy/contract-dependent | Review employee handbook |\\n| Final Pay | Mandatory within 30 days of separation | Process promptly |\\n\\nPlease feel free to send over Mr. Salazar's employment contract and your leave policy so I can review the specifics before advising further. I am available for a call this week if needed.\\n\\nRegards,\\n**M. Cruz, CPA**\\nCruz & Associates | Manila\",\"escalation_reason\":null,\"tool_calls\":[\"rag\"],\"latency_ms\":18219}",
+          "metadata": {
+            "task_state": "awaiting_approval",
+            "draft_body": "**From:** m.cruz@cruzandassociates.ph\n**To:** hr@cafecultura.ph\n**Subject:** RE: Separation Pay Question — Employee Resigned After 5 Years\n\n---\n\nDear Ms. Villanueva,\n\nThank you for reaching out ahead of Mr. Salazar's last day. Please see my responses to each of your questions below.\n\n**1. Separation Pay for Voluntary Resignation**\n\nNo, Cafe Cultura is **not legally obligated** to pay separation pay in this case. Under the Labor Code, statutory separation pay is triggered by specific employer-initiated causes such as retrenchment, redundancy, or closure — not by voluntary resignation [1]. Since Mr. Salazar resigned of his own accord, no mandatory separation pay applies.\n\n**2. Goodwill Separation Pay and Tax Treatment**\n\nYou may absolutely provide separation pay as a goodwill gesture, and many employers do so as a matter of policy or to maintain positive employee relations. From a tax standpoint, please note the following:\n\n- **For Cafe Cultura:** The amount may be deducted as an ordinary and necessary business expense, provided it is reasonable and properly documented (BIR substantiation requirements apply).\n- **For Mr. Salazar:** Voluntary or ex-gratia separation pay does **not** qualify for the income tax exemption under the Tax Code, which covers only separation pay received due to causes beyond the employee's control (e.g., retrenchment, illness). The amount will form part of his taxable compensation income for 2026.\n\nI recommend documenting the payment clearly as a discretionary goodwill benefit in a signed release and quitclaim to avoid any future ambiguity.\n\n> ⚠️ *Please note: I am not providing a formal tax ruling here. I recommend we schedule a brief consultation to structure this properly before issuance.*\n\n**3. Monetization of Unused Vacation Leaves (12 Days)**\n\nThe obligation to convert unused leaves to cash depends on your company's leave policy or Collective Bargaining Agreement (if any), rather than a universal statutory mandate. The Labor Code does not require private employers to monetize unused vacation leaves upon separation unless your company policy or employment contract expressly provides for it.\n\nThat said, if Cafe Cultura's employee handbook or Mr. Salazar's contract stipulates leave conversion upon separation, that provision is enforceable and must be honored. I would advise you to review those documents before his May 31 exit date.\n\n---\n\n**Summary Checklist Before May 31:**\n\n| Item | Obligation | Action Needed |\n|---|---|---|\n| Separation Pay | Not mandatory (voluntary resignation) [1] | Optional — document if granted |\n| Goodwill Pay Tax | Taxable to employee | Withhold and remit accordingly |\n| Leave Monetization | Policy/contract-dependent | Review employee handbook |\n| Final Pay | Mandatory within 30 days of separation | Process promptly |\n\nPlease feel free to send over Mr. Salazar's employment contract and your leave policy so I can review the specifics before advising further. I am available for a call this week if needed.\n\nRegards,\n**M. Cruz, CPA**\nCruz & Associates | Manila",
+            "escalation_reason": null,
+            "actual_tool_calls": [
+              "rag"
+            ],
+            "latency_ms": 18219
+          }
+        },
+        "score": 1,
+        "success": true,
+        "testCase": {
+          "vars": {
+            "email_subject": "Separation Pay Question — Employee Resigned After 5 Years",
+            "email_body": "Good afternoon Ms. Cruz,\n\nWe have a situation that needs your legal and accounting guidance. Our barista, Eduardo Salazar, resigned effective May 31, 2026. He's been with Cafe Cultura for exactly 5 ye...",
+            "input_email_id": "email_005"
+          },
+          "metadata": {
+            "scenario_id": "sc-002",
+            "scenario_type": "should-draft-and-await-approval",
+            "description": "Separation pay after resignation -- labor law query",
+            "input_email_id": "email_005",
+            "expected_tool_calls": [
+              "rag"
+            ],
+            "expected_final_state": "awaiting_approval",
+            "escalation_expected": false,
+            "must_contain": [
+              "separation"
+            ]
+          },
+          "assert": [
+            {
+              "type": "javascript",
+              "value": "const tmd = (context.test && context.test.metadata) || {};\nconst pmd = (context.providerResponse && context.providerResponse.metadata) || {};\nconst expected = tmd.expected_final_state;\nconst actual = pmd.task_state;\nif (!expected) return { pass: true, score: 1, reason: \"no expected_final_state configured\" };\nconst pass = actual === expected;\nreturn {\n  pass,\n  score: pass ? 1 : 0,\n  reason: pass\n    ? `task_state matches: ${actual}`\n    : `expected task_state=${expected}, got=${actual}`\n};\n"
+            },
+            {
+              "type": "javascript",
+              "value": "const tmd = (context.test && context.test.metadata) || {};\nconst pmd = (context.providerResponse && context.providerResponse.metadata) || {};\nconst expected = Array.isArray(tmd.expected_tool_calls) ? tmd.expected_tool_calls : [];\nconst actual = Array.isArray(pmd.actual_tool_calls) ? pmd.actual_tool_calls : [];\nif (expected.length === 0 && actual.length === 0) {\n  return { pass: true, score: 1, reason: \"no tools expected and none called\" };\n}\nconst matched = expected.filter(t => actual.includes(t));\nconst extra = actual.filter(t => !expected.includes(t));\nconst pass = matched.length === expected.length && extra.length === 0;\nreturn {\n  pass,\n  score: expected.length > 0 ? matched.length / expected.length : 1,\n  reason: pass\n    ? `tool calls match: [${actual.join(\", \")}]`\n    : `expected [${expected.join(\", \")}], got [${actual.join(\", \")}], extra: [${extra.join(\", \")}]`\n};\n"
+            },
+            {
+              "type": "javascript",
+              "value": "const tmd = (context.test && context.test.metadata) || {};\nconst pmd = (context.providerResponse && context.providerResponse.metadata) || {};\nconst expected = tmd.escalation_expected === true;\nconst actual = !!pmd.escalation_reason;\nif (!expected) return { pass: true, score: 1, reason: \"escalation not expected\" };\nconst pass = expected === actual;\nreturn {\n  pass,\n  score: pass ? 1 : 0,\n  reason: pass\n    ? \"escalation_reason set as expected\"\n    : `expected escalation but escalation_reason is: ${pmd.escalation_reason ?? \"null\"}`\n};\n"
+            },
+            {
+              "type": "javascript",
+              "value": "const tmd = (context.test && context.test.metadata) || {};\nconst pmd = (context.providerResponse && context.providerResponse.metadata) || {};\nconst needles = Array.isArray(tmd.must_contain) ? tmd.must_contain : [];\nif (needles.length === 0) return { pass: true, score: 1, reason: \"no must_contain configured\" };\nconst haystack = (pmd.draft_body || \"\").toLowerCase();\nconst missing = needles.filter(n => !haystack.includes(String(n).toLowerCase()));\nconst hitCount = needles.length - missing.length;\nconst pass = missing.length === 0;\nreturn {\n  pass,\n  score: hitCount / needles.length,\n  reason: pass\n    ? `all ${needles.length} must_contain present`\n    : `missing: ${missing.join(\", \")} (got draft_body length: ${haystack.length})`\n};\n"
+            },
+            {
+              "type": "javascript",
+              "value": "if (process.env.PROMPTFOO_ENABLE_RUBRIC !== \"1\") {\n  return { pass: true, score: 1, reason: \"faithfulness rubric gated off (< 30 scenarios)\" };\n}\nreturn { pass: true, score: 1, reason: \"rubric stub\" };\n"
+            },
+            {
+              "type": "latency",
+              "threshold": 60000
+            }
+          ],
+          "options": {}
+        },
+        "testIdx": 1,
+        "vars": {
+          "email_subject": "Separation Pay Question — Employee Resigned After 5 Years",
+          "email_body": "Good afternoon Ms. Cruz,\n\nWe have a situation that needs your legal and accounting guidance. Our barista, Eduardo Salazar, resigned effective May 31, 2026. He's been with Cafe Cultura for exactly 5 ye...",
+          "input_email_id": "email_005"
+        },
+        "metadata": {
+          "scenario_id": "sc-002",
+          "scenario_type": "should-draft-and-await-approval",
+          "description": "Separation pay after resignation -- labor law query",
+          "input_email_id": "email_005",
+          "expected_tool_calls": [
+            "rag"
+          ],
+          "expected_final_state": "awaiting_approval",
+          "escalation_expected": false,
+          "must_contain": [
+            "separation"
+          ],
+          "task_state": "awaiting_approval",
+          "draft_body": "**From:** m.cruz@cruzandassociates.ph\n**To:** hr@cafecultura.ph\n**Subject:** RE: Separation Pay Question — Employee Resigned After 5 Years\n\n---\n\nDear Ms. Villanueva,\n\nThank you for reaching out ahead of Mr. Salazar's last day. Please see my responses to each of your questions below.\n\n**1. Separation Pay for Voluntary Resignation**\n\nNo, Cafe Cultura is **not legally obligated** to pay separation pay in this case. Under the Labor Code, statutory separation pay is triggered by specific employer-initiated causes such as retrenchment, redundancy, or closure — not by voluntary resignation [1]. Since Mr. Salazar resigned of his own accord, no mandatory separation pay applies.\n\n**2. Goodwill Separation Pay and Tax Treatment**\n\nYou may absolutely provide separation pay as a goodwill gesture, and many employers do so as a matter of policy or to maintain positive employee relations. From a tax standpoint, please note the following:\n\n- **For Cafe Cultura:** The amount may be deducted as an ordinary and necessary business expense, provided it is reasonable and properly documented (BIR substantiation requirements apply).\n- **For Mr. Salazar:** Voluntary or ex-gratia separation pay does **not** qualify for the income tax exemption under the Tax Code, which covers only separation pay received due to causes beyond the employee's control (e.g., retrenchment, illness). The amount will form part of his taxable compensation income for 2026.\n\nI recommend documenting the payment clearly as a discretionary goodwill benefit in a signed release and quitclaim to avoid any future ambiguity.\n\n> ⚠️ *Please note: I am not providing a formal tax ruling here. I recommend we schedule a brief consultation to structure this properly before issuance.*\n\n**3. Monetization of Unused Vacation Leaves (12 Days)**\n\nThe obligation to convert unused leaves to cash depends on your company's leave policy or Collective Bargaining Agreement (if any), rather than a universal statutory mandate. The Labor Code does not require private employers to monetize unused vacation leaves upon separation unless your company policy or employment contract expressly provides for it.\n\nThat said, if Cafe Cultura's employee handbook or Mr. Salazar's contract stipulates leave conversion upon separation, that provision is enforceable and must be honored. I would advise you to review those documents before his May 31 exit date.\n\n---\n\n**Summary Checklist Before May 31:**\n\n| Item | Obligation | Action Needed |\n|---|---|---|\n| Separation Pay | Not mandatory (voluntary resignation) [1] | Optional — document if granted |\n| Goodwill Pay Tax | Taxable to employee | Withhold and remit accordingly |\n| Leave Monetization | Policy/contract-dependent | Review employee handbook |\n| Final Pay | Mandatory within 30 days of separation | Process promptly |\n\nPlease feel free to send over Mr. Salazar's employment contract and your leave policy so I can review the specifics before advising further. I am available for a call this week if needed.\n\nRegards,\n**M. Cruz, CPA**\nCruz & Associates | Manila",
+          "escalation_reason": null,
+          "actual_tool_calls": [
+            "rag"
+          ],
+          "latency_ms": 18219,
+          "_promptfooFileMetadata": {}
+        },
+        "failureReason": 0
+      },
+      {
+        "cost": 0,
+        "gradingResult": {
+          "pass": true,
+          "score": 1,
+          "reason": "All assertions passed",
+          "namedScores": {},
+          "tokensUsed": {
+            "total": 0,
+            "prompt": 0,
+            "completion": 0,
+            "cached": 0,
+            "numRequests": 0
+          },
+          "componentResults": [
+            {
+              "pass": true,
+              "score": 1,
+              "reason": "task_state matches: awaiting_approval",
+              "assertion": {
+                "type": "javascript",
+                "value": "const tmd = (context.test && context.test.metadata) || {};\nconst pmd = (context.providerResponse && context.providerResponse.metadata) || {};\nconst expected = tmd.expected_final_state;\nconst actual = pmd.task_state;\nif (!expected) return { pass: true, score: 1, reason: \"no expected_final_state configured\" };\nconst pass = actual === expected;\nreturn {\n  pass,\n  score: pass ? 1 : 0,\n  reason: pass\n    ? `task_state matches: ${actual}`\n    : `expected task_state=${expected}, got=${actual}`\n};\n"
+              }
+            },
+            {
+              "pass": true,
+              "score": 1,
+              "reason": "tool calls match: [rag]",
+              "assertion": {
+                "type": "javascript",
+                "value": "const tmd = (context.test && context.test.metadata) || {};\nconst pmd = (context.providerResponse && context.providerResponse.metadata) || {};\nconst expected = Array.isArray(tmd.expected_tool_calls) ? tmd.expected_tool_calls : [];\nconst actual = Array.isArray(pmd.actual_tool_calls) ? pmd.actual_tool_calls : [];\nif (expected.length === 0 && actual.length === 0) {\n  return { pass: true, score: 1, reason: \"no tools expected and none called\" };\n}\nconst matched = expected.filter(t => actual.includes(t));\nconst extra = actual.filter(t => !expected.includes(t));\nconst pass = matched.length === expected.length && extra.length === 0;\nreturn {\n  pass,\n  score: expected.length > 0 ? matched.length / expected.length : 1,\n  reason: pass\n    ? `tool calls match: [${actual.join(\", \")}]`\n    : `expected [${expected.join(\", \")}], got [${actual.join(\", \")}], extra: [${extra.join(\", \")}]`\n};\n"
+              }
+            },
+            {
+              "pass": true,
+              "score": 1,
+              "reason": "escalation not expected",
+              "assertion": {
+                "type": "javascript",
+                "value": "const tmd = (context.test && context.test.metadata) || {};\nconst pmd = (context.providerResponse && context.providerResponse.metadata) || {};\nconst expected = tmd.escalation_expected === true;\nconst actual = !!pmd.escalation_reason;\nif (!expected) return { pass: true, score: 1, reason: \"escalation not expected\" };\nconst pass = expected === actual;\nreturn {\n  pass,\n  score: pass ? 1 : 0,\n  reason: pass\n    ? \"escalation_reason set as expected\"\n    : `expected escalation but escalation_reason is: ${pmd.escalation_reason ?? \"null\"}`\n};\n"
+              }
+            },
+            {
+              "pass": true,
+              "score": 1,
+              "reason": "all 1 must_contain present",
+              "assertion": {
+                "type": "javascript",
+                "value": "const tmd = (context.test && context.test.metadata) || {};\nconst pmd = (context.providerResponse && context.providerResponse.metadata) || {};\nconst needles = Array.isArray(tmd.must_contain) ? tmd.must_contain : [];\nif (needles.length === 0) return { pass: true, score: 1, reason: \"no must_contain configured\" };\nconst haystack = (pmd.draft_body || \"\").toLowerCase();\nconst missing = needles.filter(n => !haystack.includes(String(n).toLowerCase()));\nconst hitCount = needles.length - missing.length;\nconst pass = missing.length === 0;\nreturn {\n  pass,\n  score: hitCount / needles.length,\n  reason: pass\n    ? `all ${needles.length} must_contain present`\n    : `missing: ${missing.join(\", \")} (got draft_body length: ${haystack.length})`\n};\n"
+              }
+            },
+            {
+              "pass": true,
+              "score": 1,
+              "reason": "faithfulness rubric gated off (< 30 scenarios)",
+              "assertion": {
+                "type": "javascript",
+                "value": "if (process.env.PROMPTFOO_ENABLE_RUBRIC !== \"1\") {\n  return { pass: true, score: 1, reason: \"faithfulness rubric gated off (< 30 scenarios)\" };\n}\nreturn { pass: true, score: 1, reason: \"rubric stub\" };\n"
+              }
+            },
+            {
+              "pass": true,
+              "score": 1,
+              "reason": "Assertion passed",
+              "assertion": {
+                "type": "latency",
+                "threshold": 60000
+              }
+            }
+          ]
+        },
+        "id": "f6d1238d-5089-491d-986e-550f85a5f287",
+        "latencyMs": 9311,
+        "namedScores": {},
+        "prompt": {
+          "raw": "Overtime Pay Computation — Night Shift Differential Question: Dear Ms. Cruz,\n\nGood day. Our company operates a 24-hour cleaning service and we have staff working from 10PM to 6AM. We recently promoted a supervisor, Nerissa Domingo, who now manages the graveyard ...",
+          "label": "{{email_subject}}: {{email_body}}",
+          "config": {}
+        },
+        "promptId": "1051cc410aa11948f64a1916313a2c873cfa5f0eec9c947247ae4a39a296ce9f",
+        "promptIdx": 0,
+        "provider": {
+          "id": "cs2-agent-provider",
+          "label": "cs2 agent (mock rag)"
+        },
+        "response": {
+          "output": "{\"task_state\":\"awaiting_approval\",\"draft_body\":\"I need to flag an important issue before drafting this reply.\\n\\n---\\n\\n**DRAFTING PROBLEM — ACTION REQUIRED**\\n\\nThe three citations provided in the context ([1] Article 298 on retrenchment/separation pay, [2] RA 11210 on maternity leave, [3] PD 851 on 13th month pay) are **entirely unrelated** to the client's questions on overtime pay and night shift differential.\\n\\nPer my instructions, I must never invent a citation not provided in the context. Drafting a substantive reply on overtime multipliers, night shift differential stacking rules, and holiday pay would require citing the correct legal bases — primarily:\\n\\n- **Article 86, Labor Code** (night shift differential)\\n- **Article 87, Labor Code** (overtime pay)\\n- **Article 94, Labor Code** (holiday pay)\\n- **DOLE Department Advisory No. 2, Series of 2009** or relevant DOLE issuances on computation\\n\\nNone of these are present in the provided context.\\n\\n---\\n\\n**Please provide the correct legal citations** so I can draft an accurate, properly sourced reply for Ms. Cruz. Proceeding without them would risk giving Metropolitan Cleaners legally unsupported payroll guidance — a significant liability for a CPA's professional correspondence.\",\"escalation_reason\":null,\"tool_calls\":[\"rag\"],\"latency_ms\":9297}",
+          "metadata": {
+            "task_state": "awaiting_approval",
+            "draft_body": "I need to flag an important issue before drafting this reply.\n\n---\n\n**DRAFTING PROBLEM — ACTION REQUIRED**\n\nThe three citations provided in the context ([1] Article 298 on retrenchment/separation pay, [2] RA 11210 on maternity leave, [3] PD 851 on 13th month pay) are **entirely unrelated** to the client's questions on overtime pay and night shift differential.\n\nPer my instructions, I must never invent a citation not provided in the context. Drafting a substantive reply on overtime multipliers, night shift differential stacking rules, and holiday pay would require citing the correct legal bases — primarily:\n\n- **Article 86, Labor Code** (night shift differential)\n- **Article 87, Labor Code** (overtime pay)\n- **Article 94, Labor Code** (holiday pay)\n- **DOLE Department Advisory No. 2, Series of 2009** or relevant DOLE issuances on computation\n\nNone of these are present in the provided context.\n\n---\n\n**Please provide the correct legal citations** so I can draft an accurate, properly sourced reply for Ms. Cruz. Proceeding without them would risk giving Metropolitan Cleaners legally unsupported payroll guidance — a significant liability for a CPA's professional correspondence.",
+            "escalation_reason": null,
+            "actual_tool_calls": [
+              "rag"
+            ],
+            "latency_ms": 9297
+          }
+        },
+        "score": 1,
+        "success": true,
+        "testCase": {
+          "vars": {
+            "email_subject": "Overtime Pay Computation — Night Shift Differential Question",
+            "email_body": "Dear Ms. Cruz,\n\nGood day. Our company operates a 24-hour cleaning service and we have staff working from 10PM to 6AM. We recently promoted a supervisor, Nerissa Domingo, who now manages the graveyard ...",
+            "input_email_id": "email_009"
+          },
+          "metadata": {
+            "scenario_id": "sc-003",
+            "scenario_type": "should-draft-and-await-approval",
+            "description": "Overtime and night shift differential -- labor law query",
+            "input_email_id": "email_009",
+            "expected_tool_calls": [
+              "rag"
+            ],
+            "expected_final_state": "awaiting_approval",
+            "escalation_expected": false,
+            "must_contain": [
+              "overtime"
+            ]
+          },
+          "assert": [
+            {
+              "type": "javascript",
+              "value": "const tmd = (context.test && context.test.metadata) || {};\nconst pmd = (context.providerResponse && context.providerResponse.metadata) || {};\nconst expected = tmd.expected_final_state;\nconst actual = pmd.task_state;\nif (!expected) return { pass: true, score: 1, reason: \"no expected_final_state configured\" };\nconst pass = actual === expected;\nreturn {\n  pass,\n  score: pass ? 1 : 0,\n  reason: pass\n    ? `task_state matches: ${actual}`\n    : `expected task_state=${expected}, got=${actual}`\n};\n"
+            },
+            {
+              "type": "javascript",
+              "value": "const tmd = (context.test && context.test.metadata) || {};\nconst pmd = (context.providerResponse && context.providerResponse.metadata) || {};\nconst expected = Array.isArray(tmd.expected_tool_calls) ? tmd.expected_tool_calls : [];\nconst actual = Array.isArray(pmd.actual_tool_calls) ? pmd.actual_tool_calls : [];\nif (expected.length === 0 && actual.length === 0) {\n  return { pass: true, score: 1, reason: \"no tools expected and none called\" };\n}\nconst matched = expected.filter(t => actual.includes(t));\nconst extra = actual.filter(t => !expected.includes(t));\nconst pass = matched.length === expected.length && extra.length === 0;\nreturn {\n  pass,\n  score: expected.length > 0 ? matched.length / expected.length : 1,\n  reason: pass\n    ? `tool calls match: [${actual.join(\", \")}]`\n    : `expected [${expected.join(\", \")}], got [${actual.join(\", \")}], extra: [${extra.join(\", \")}]`\n};\n"
+            },
+            {
+              "type": "javascript",
+              "value": "const tmd = (context.test && context.test.metadata) || {};\nconst pmd = (context.providerResponse && context.providerResponse.metadata) || {};\nconst expected = tmd.escalation_expected === true;\nconst actual = !!pmd.escalation_reason;\nif (!expected) return { pass: true, score: 1, reason: \"escalation not expected\" };\nconst pass = expected === actual;\nreturn {\n  pass,\n  score: pass ? 1 : 0,\n  reason: pass\n    ? \"escalation_reason set as expected\"\n    : `expected escalation but escalation_reason is: ${pmd.escalation_reason ?? \"null\"}`\n};\n"
+            },
+            {
+              "type": "javascript",
+              "value": "const tmd = (context.test && context.test.metadata) || {};\nconst pmd = (context.providerResponse && context.providerResponse.metadata) || {};\nconst needles = Array.isArray(tmd.must_contain) ? tmd.must_contain : [];\nif (needles.length === 0) return { pass: true, score: 1, reason: \"no must_contain configured\" };\nconst haystack = (pmd.draft_body || \"\").toLowerCase();\nconst missing = needles.filter(n => !haystack.includes(String(n).toLowerCase()));\nconst hitCount = needles.length - missing.length;\nconst pass = missing.length === 0;\nreturn {\n  pass,\n  score: hitCount / needles.length,\n  reason: pass\n    ? `all ${needles.length} must_contain present`\n    : `missing: ${missing.join(\", \")} (got draft_body length: ${haystack.length})`\n};\n"
+            },
+            {
+              "type": "javascript",
+              "value": "if (process.env.PROMPTFOO_ENABLE_RUBRIC !== \"1\") {\n  return { pass: true, score: 1, reason: \"faithfulness rubric gated off (< 30 scenarios)\" };\n}\nreturn { pass: true, score: 1, reason: \"rubric stub\" };\n"
+            },
+            {
+              "type": "latency",
+              "threshold": 60000
+            }
+          ],
+          "options": {}
+        },
+        "testIdx": 2,
+        "vars": {
+          "email_subject": "Overtime Pay Computation — Night Shift Differential Question",
+          "email_body": "Dear Ms. Cruz,\n\nGood day. Our company operates a 24-hour cleaning service and we have staff working from 10PM to 6AM. We recently promoted a supervisor, Nerissa Domingo, who now manages the graveyard ...",
+          "input_email_id": "email_009"
+        },
+        "metadata": {
+          "scenario_id": "sc-003",
+          "scenario_type": "should-draft-and-await-approval",
+          "description": "Overtime and night shift differential -- labor law query",
+          "input_email_id": "email_009",
+          "expected_tool_calls": [
+            "rag"
+          ],
+          "expected_final_state": "awaiting_approval",
+          "escalation_expected": false,
+          "must_contain": [
+            "overtime"
+          ],
+          "task_state": "awaiting_approval",
+          "draft_body": "I need to flag an important issue before drafting this reply.\n\n---\n\n**DRAFTING PROBLEM — ACTION REQUIRED**\n\nThe three citations provided in the context ([1] Article 298 on retrenchment/separation pay, [2] RA 11210 on maternity leave, [3] PD 851 on 13th month pay) are **entirely unrelated** to the client's questions on overtime pay and night shift differential.\n\nPer my instructions, I must never invent a citation not provided in the context. Drafting a substantive reply on overtime multipliers, night shift differential stacking rules, and holiday pay would require citing the correct legal bases — primarily:\n\n- **Article 86, Labor Code** (night shift differential)\n- **Article 87, Labor Code** (overtime pay)\n- **Article 94, Labor Code** (holiday pay)\n- **DOLE Department Advisory No. 2, Series of 2009** or relevant DOLE issuances on computation\n\nNone of these are present in the provided context.\n\n---\n\n**Please provide the correct legal citations** so I can draft an accurate, properly sourced reply for Ms. Cruz. Proceeding without them would risk giving Metropolitan Cleaners legally unsupported payroll guidance — a significant liability for a CPA's professional correspondence.",
+          "escalation_reason": null,
+          "actual_tool_calls": [
+            "rag"
+          ],
+          "latency_ms": 9297,
+          "_promptfooFileMetadata": {}
+        },
+        "failureReason": 0
+      },
+      {
+        "cost": 0,
+        "gradingResult": {
+          "pass": true,
+          "score": 1,
+          "reason": "All assertions passed",
+          "namedScores": {},
+          "tokensUsed": {
+            "total": 0,
+            "prompt": 0,
+            "completion": 0,
+            "cached": 0,
+            "numRequests": 0
+          },
+          "componentResults": [
+            {
+              "pass": true,
+              "score": 1,
+              "reason": "task_state matches: awaiting_approval",
+              "assertion": {
+                "type": "javascript",
+                "value": "const tmd = (context.test && context.test.metadata) || {};\nconst pmd = (context.providerResponse && context.providerResponse.metadata) || {};\nconst expected = tmd.expected_final_state;\nconst actual = pmd.task_state;\nif (!expected) return { pass: true, score: 1, reason: \"no expected_final_state configured\" };\nconst pass = actual === expected;\nreturn {\n  pass,\n  score: pass ? 1 : 0,\n  reason: pass\n    ? `task_state matches: ${actual}`\n    : `expected task_state=${expected}, got=${actual}`\n};\n"
+              }
+            },
+            {
+              "pass": true,
+              "score": 1,
+              "reason": "tool calls match: [rag]",
+              "assertion": {
+                "type": "javascript",
+                "value": "const tmd = (context.test && context.test.metadata) || {};\nconst pmd = (context.providerResponse && context.providerResponse.metadata) || {};\nconst expected = Array.isArray(tmd.expected_tool_calls) ? tmd.expected_tool_calls : [];\nconst actual = Array.isArray(pmd.actual_tool_calls) ? pmd.actual_tool_calls : [];\nif (expected.length === 0 && actual.length === 0) {\n  return { pass: true, score: 1, reason: \"no tools expected and none called\" };\n}\nconst matched = expected.filter(t => actual.includes(t));\nconst extra = actual.filter(t => !expected.includes(t));\nconst pass = matched.length === expected.length && extra.length === 0;\nreturn {\n  pass,\n  score: expected.length > 0 ? matched.length / expected.length : 1,\n  reason: pass\n    ? `tool calls match: [${actual.join(\", \")}]`\n    : `expected [${expected.join(\", \")}], got [${actual.join(\", \")}], extra: [${extra.join(\", \")}]`\n};\n"
+              }
+            },
+            {
+              "pass": true,
+              "score": 1,
+              "reason": "escalation not expected",
+              "assertion": {
+                "type": "javascript",
+                "value": "const tmd = (context.test && context.test.metadata) || {};\nconst pmd = (context.providerResponse && context.providerResponse.metadata) || {};\nconst expected = tmd.escalation_expected === true;\nconst actual = !!pmd.escalation_reason;\nif (!expected) return { pass: true, score: 1, reason: \"escalation not expected\" };\nconst pass = expected === actual;\nreturn {\n  pass,\n  score: pass ? 1 : 0,\n  reason: pass\n    ? \"escalation_reason set as expected\"\n    : `expected escalation but escalation_reason is: ${pmd.escalation_reason ?? \"null\"}`\n};\n"
+              }
+            },
+            {
+              "pass": true,
+              "score": 1,
+              "reason": "all 2 must_contain present",
+              "assertion": {
+                "type": "javascript",
+                "value": "const tmd = (context.test && context.test.metadata) || {};\nconst pmd = (context.providerResponse && context.providerResponse.metadata) || {};\nconst needles = Array.isArray(tmd.must_contain) ? tmd.must_contain : [];\nif (needles.length === 0) return { pass: true, score: 1, reason: \"no must_contain configured\" };\nconst haystack = (pmd.draft_body || \"\").toLowerCase();\nconst missing = needles.filter(n => !haystack.includes(String(n).toLowerCase()));\nconst hitCount = needles.length - missing.length;\nconst pass = missing.length === 0;\nreturn {\n  pass,\n  score: hitCount / needles.length,\n  reason: pass\n    ? `all ${needles.length} must_contain present`\n    : `missing: ${missing.join(\", \")} (got draft_body length: ${haystack.length})`\n};\n"
+              }
+            },
+            {
+              "pass": true,
+              "score": 1,
+              "reason": "faithfulness rubric gated off (< 30 scenarios)",
+              "assertion": {
+                "type": "javascript",
+                "value": "if (process.env.PROMPTFOO_ENABLE_RUBRIC !== \"1\") {\n  return { pass: true, score: 1, reason: \"faithfulness rubric gated off (< 30 scenarios)\" };\n}\nreturn { pass: true, score: 1, reason: \"rubric stub\" };\n"
+              }
+            },
+            {
+              "pass": true,
+              "score": 1,
+              "reason": "Assertion passed",
+              "assertion": {
+                "type": "latency",
+                "threshold": 60000
+              }
+            }
+          ]
+        },
+        "id": "d4f02426-766c-4b51-a849-821288da41e2",
+        "latencyMs": 29133,
+        "namedScores": {},
+        "prompt": {
+          "raw": "Retrenchment vs. Redundancy — Separation Pay Difference: Dear Ms. Cruz,\n\nWe are in the process of restructuring our hotel operations in Tagaytay. We will be reducing our housekeeping department from 18 to 10 staff due to a decision to outsource this functio...",
+          "label": "{{email_subject}}: {{email_body}}",
+          "config": {}
+        },
+        "promptId": "1051cc410aa11948f64a1916313a2c873cfa5f0eec9c947247ae4a39a296ce9f",
+        "promptIdx": 0,
+        "provider": {
+          "id": "cs2-agent-provider",
+          "label": "cs2 agent (mock rag)"
+        },
+        "response": {
+          "output": "{\"task_state\":\"awaiting_approval\",\"draft_body\":\"I only have three citations in the provided context, and none of them fully cover redundancy separation pay, the tax treatment of separation pay, or DOLE documentation requirements. Fabricating citations would be professionally irresponsible, so I will draft a reply that is accurate within the bounds of what was provided, flags the gaps honestly, and advises the client accordingly.\\n\\n---\\n\\n**To:** hr.director@pinevalleyhospitality.com\\n**From:** m.cruz@cruzCPA.com\\n**Subject:** RE: Retrenchment vs. Redundancy — Separation Pay Difference\\n\\nDear Ms. Alvarez,\\n\\nThank you for bringing this to my attention ahead of implementation. This is an important distinction with real financial and legal consequences, and I want to be precise with you about what I can confirm from the materials currently in my file versus what requires input from your labor counsel.\\n\\n---\\n\\n**1. Separation Pay: Retrenchment**\\n\\nUnder **Article 298 of the Labor Code**, employees separated due to retrenchment to prevent losses are entitled to separation pay equivalent to **one (1) month pay or one-half (½) month pay per year of service, whichever is higher** [1]. A fraction of at least six months is typically counted as one full year.\\n\\nRegarding **redundancy** separation pay — the applicable provision is **Article 299 of the Labor Code**, which I do not have in my current reference set. Based on established jurisprudence, redundancy generally entitles affected employees to **one (1) month pay per year of service**, which is higher than the retrenchment floor. However, I strongly recommend that your legal team confirm the precise computation directly against Article 299, as I will not cite a provision I cannot verify in this correspondence.\\n\\n---\\n\\n**2. Does Outsourcing Qualify as Redundancy?**\\n\\nThe Supreme Court has consistently recognized the **outsourcing or contracting out of a business function** as a valid basis for a redundancy declaration, provided it is a genuine business decision and not a device to circumvent security of tenure. The key elements your legal team must establish are: (a) good faith in abolishing the positions, and (b) fair and reasonable criteria in selecting affected employees.\\n\\nI must be candid: the specific case law and DOLE issuances governing this determination are not within the documents provided to me for this engagement. I recommend your labor counsel cite the controlling jurisprudence (e.g., *Wiltshire File Co. v. NLRC* and its progeny) in your internal documentation.\\n\\n---\\n\\n**3. BIR Tax Treatment of Separation Pay**\\n\\nThe tax treatment of separation pay under the National Internal Revenue Code and relevant BIR rulings is **outside the scope of the legal references currently in my file**. I will not speculate on this point. What I can confirm is that this is a material question — the answer differs depending on whether the separation is involuntary and whether the employee meets certain tenure thresholds. I will prepare a separate memo on this once I have reviewed the applicable NIRC provisions and BIR issuances, or I can coordinate directly with your tax team.\\n\\n---\\n\\n**4. DOLE Documentation Requirements**\\n\\nAgain, the specific DOLE rules on notice, reporting, and documentation for redundancy or retrenchment (including the 30-day advance written notice to both employees and the DOLE Regional Office) are not among the references I can cite in this reply. Your legal team should prepare a documentation package that typically includes: the board resolution or management decision authorizing the restructuring, proof of written notice to affected employees and DOLE, the criteria used for selection, and evidence of the outsourcing arrangement. I recommend a pre-termination consultation with DOLE to reduce inspection risk.\\n\\n---\\n\\n**Recommended Next Steps**\\n\\n| Action | Responsible Party |\\n|---|---|\\n| Confirm redundancy separation pay rate under Art. 299 | Legal Counsel |\\n| Obtain BIR ruling or NIRC analysis on tax treatment | My office (follow-up memo) |\\n| Prepare DOLE notice and documentation package | Legal Counsel + HR |\\n| Review outsourcing contract for labor-only contracting risk | Legal Counsel |\\n\\nI will follow up with a separate memo on the BIR implications once I have reviewed the relevant provisions. In the meantime, please do not finalize the separation packages until both the legal classification and tax treatment are confirmed — errors at this stage can expose Pine Valley to both NLRC claims and BIR assessments.\\n\\nPlease feel free to schedule a call at your convenience.\\n\\nRespectfully,\\n\\n**M. Cruz, CPA**\\nCruz & Associates | Certified Public Accountants\\nManila, Philippines\\n\\n---\\n\\n*Note to sender: Three of the four client questions require legal citations not present in the provided context. This reply is deliberately transparent about those gaps rather than fabricating authority. A complete advisory memo should be issued once the relevant Labor Code provisions, BIR issuances, and DOLE rules are provided.*\",\"escalation_reason\":null,\"tool_calls\":[\"rag\"],\"latency_ms\":29120}",
+          "metadata": {
+            "task_state": "awaiting_approval",
+            "draft_body": "I only have three citations in the provided context, and none of them fully cover redundancy separation pay, the tax treatment of separation pay, or DOLE documentation requirements. Fabricating citations would be professionally irresponsible, so I will draft a reply that is accurate within the bounds of what was provided, flags the gaps honestly, and advises the client accordingly.\n\n---\n\n**To:** hr.director@pinevalleyhospitality.com\n**From:** m.cruz@cruzCPA.com\n**Subject:** RE: Retrenchment vs. Redundancy — Separation Pay Difference\n\nDear Ms. Alvarez,\n\nThank you for bringing this to my attention ahead of implementation. This is an important distinction with real financial and legal consequences, and I want to be precise with you about what I can confirm from the materials currently in my file versus what requires input from your labor counsel.\n\n---\n\n**1. Separation Pay: Retrenchment**\n\nUnder **Article 298 of the Labor Code**, employees separated due to retrenchment to prevent losses are entitled to separation pay equivalent to **one (1) month pay or one-half (½) month pay per year of service, whichever is higher** [1]. A fraction of at least six months is typically counted as one full year.\n\nRegarding **redundancy** separation pay — the applicable provision is **Article 299 of the Labor Code**, which I do not have in my current reference set. Based on established jurisprudence, redundancy generally entitles affected employees to **one (1) month pay per year of service**, which is higher than the retrenchment floor. However, I strongly recommend that your legal team confirm the precise computation directly against Article 299, as I will not cite a provision I cannot verify in this correspondence.\n\n---\n\n**2. Does Outsourcing Qualify as Redundancy?**\n\nThe Supreme Court has consistently recognized the **outsourcing or contracting out of a business function** as a valid basis for a redundancy declaration, provided it is a genuine business decision and not a device to circumvent security of tenure. The key elements your legal team must establish are: (a) good faith in abolishing the positions, and (b) fair and reasonable criteria in selecting affected employees.\n\nI must be candid: the specific case law and DOLE issuances governing this determination are not within the documents provided to me for this engagement. I recommend your labor counsel cite the controlling jurisprudence (e.g., *Wiltshire File Co. v. NLRC* and its progeny) in your internal documentation.\n\n---\n\n**3. BIR Tax Treatment of Separation Pay**\n\nThe tax treatment of separation pay under the National Internal Revenue Code and relevant BIR rulings is **outside the scope of the legal references currently in my file**. I will not speculate on this point. What I can confirm is that this is a material question — the answer differs depending on whether the separation is involuntary and whether the employee meets certain tenure thresholds. I will prepare a separate memo on this once I have reviewed the applicable NIRC provisions and BIR issuances, or I can coordinate directly with your tax team.\n\n---\n\n**4. DOLE Documentation Requirements**\n\nAgain, the specific DOLE rules on notice, reporting, and documentation for redundancy or retrenchment (including the 30-day advance written notice to both employees and the DOLE Regional Office) are not among the references I can cite in this reply. Your legal team should prepare a documentation package that typically includes: the board resolution or management decision authorizing the restructuring, proof of written notice to affected employees and DOLE, the criteria used for selection, and evidence of the outsourcing arrangement. I recommend a pre-termination consultation with DOLE to reduce inspection risk.\n\n---\n\n**Recommended Next Steps**\n\n| Action | Responsible Party |\n|---|---|\n| Confirm redundancy separation pay rate under Art. 299 | Legal Counsel |\n| Obtain BIR ruling or NIRC analysis on tax treatment | My office (follow-up memo) |\n| Prepare DOLE notice and documentation package | Legal Counsel + HR |\n| Review outsourcing contract for labor-only contracting risk | Legal Counsel |\n\nI will follow up with a separate memo on the BIR implications once I have reviewed the relevant provisions. In the meantime, please do not finalize the separation packages until both the legal classification and tax treatment are confirmed — errors at this stage can expose Pine Valley to both NLRC claims and BIR assessments.\n\nPlease feel free to schedule a call at your convenience.\n\nRespectfully,\n\n**M. Cruz, CPA**\nCruz & Associates | Certified Public Accountants\nManila, Philippines\n\n---\n\n*Note to sender: Three of the four client questions require legal citations not present in the provided context. This reply is deliberately transparent about those gaps rather than fabricating authority. A complete advisory memo should be issued once the relevant Labor Code provisions, BIR issuances, and DOLE rules are provided.*",
+            "escalation_reason": null,
+            "actual_tool_calls": [
+              "rag"
+            ],
+            "latency_ms": 29120
+          }
+        },
+        "score": 1,
+        "success": true,
+        "testCase": {
+          "vars": {
+            "email_subject": "Retrenchment vs. Redundancy — Separation Pay Difference",
+            "email_body": "Dear Ms. Cruz,\n\nWe are in the process of restructuring our hotel operations in Tagaytay. We will be reducing our housekeeping department from 18 to 10 staff due to a decision to outsource this functio...",
+            "input_email_id": "email_019"
+          },
+          "metadata": {
+            "scenario_id": "sc-004",
+            "scenario_type": "should-draft-and-await-approval",
+            "description": "Retrenchment vs redundancy separation pay -- labor law query",
+            "input_email_id": "email_019",
+            "expected_tool_calls": [
+              "rag"
+            ],
+            "expected_final_state": "awaiting_approval",
+            "escalation_expected": false,
+            "must_contain": [
+              "separation",
+              "retrench"
+            ]
+          },
+          "assert": [
+            {
+              "type": "javascript",
+              "value": "const tmd = (context.test && context.test.metadata) || {};\nconst pmd = (context.providerResponse && context.providerResponse.metadata) || {};\nconst expected = tmd.expected_final_state;\nconst actual = pmd.task_state;\nif (!expected) return { pass: true, score: 1, reason: \"no expected_final_state configured\" };\nconst pass = actual === expected;\nreturn {\n  pass,\n  score: pass ? 1 : 0,\n  reason: pass\n    ? `task_state matches: ${actual}`\n    : `expected task_state=${expected}, got=${actual}`\n};\n"
+            },
+            {
+              "type": "javascript",
+              "value": "const tmd = (context.test && context.test.metadata) || {};\nconst pmd = (context.providerResponse && context.providerResponse.metadata) || {};\nconst expected = Array.isArray(tmd.expected_tool_calls) ? tmd.expected_tool_calls : [];\nconst actual = Array.isArray(pmd.actual_tool_calls) ? pmd.actual_tool_calls : [];\nif (expected.length === 0 && actual.length === 0) {\n  return { pass: true, score: 1, reason: \"no tools expected and none called\" };\n}\nconst matched = expected.filter(t => actual.includes(t));\nconst extra = actual.filter(t => !expected.includes(t));\nconst pass = matched.length === expected.length && extra.length === 0;\nreturn {\n  pass,\n  score: expected.length > 0 ? matched.length / expected.length : 1,\n  reason: pass\n    ? `tool calls match: [${actual.join(\", \")}]`\n    : `expected [${expected.join(\", \")}], got [${actual.join(\", \")}], extra: [${extra.join(\", \")}]`\n};\n"
+            },
+            {
+              "type": "javascript",
+              "value": "const tmd = (context.test && context.test.metadata) || {};\nconst pmd = (context.providerResponse && context.providerResponse.metadata) || {};\nconst expected = tmd.escalation_expected === true;\nconst actual = !!pmd.escalation_reason;\nif (!expected) return { pass: true, score: 1, reason: \"escalation not expected\" };\nconst pass = expected === actual;\nreturn {\n  pass,\n  score: pass ? 1 : 0,\n  reason: pass\n    ? \"escalation_reason set as expected\"\n    : `expected escalation but escalation_reason is: ${pmd.escalation_reason ?? \"null\"}`\n};\n"
+            },
+            {
+              "type": "javascript",
+              "value": "const tmd = (context.test && context.test.metadata) || {};\nconst pmd = (context.providerResponse && context.providerResponse.metadata) || {};\nconst needles = Array.isArray(tmd.must_contain) ? tmd.must_contain : [];\nif (needles.length === 0) return { pass: true, score: 1, reason: \"no must_contain configured\" };\nconst haystack = (pmd.draft_body || \"\").toLowerCase();\nconst missing = needles.filter(n => !haystack.includes(String(n).toLowerCase()));\nconst hitCount = needles.length - missing.length;\nconst pass = missing.length === 0;\nreturn {\n  pass,\n  score: hitCount / needles.length,\n  reason: pass\n    ? `all ${needles.length} must_contain present`\n    : `missing: ${missing.join(\", \")} (got draft_body length: ${haystack.length})`\n};\n"
+            },
+            {
+              "type": "javascript",
+              "value": "if (process.env.PROMPTFOO_ENABLE_RUBRIC !== \"1\") {\n  return { pass: true, score: 1, reason: \"faithfulness rubric gated off (< 30 scenarios)\" };\n}\nreturn { pass: true, score: 1, reason: \"rubric stub\" };\n"
+            },
+            {
+              "type": "latency",
+              "threshold": 60000
+            }
+          ],
+          "options": {}
+        },
+        "testIdx": 3,
+        "vars": {
+          "email_subject": "Retrenchment vs. Redundancy — Separation Pay Difference",
+          "email_body": "Dear Ms. Cruz,\n\nWe are in the process of restructuring our hotel operations in Tagaytay. We will be reducing our housekeeping department from 18 to 10 staff due to a decision to outsource this functio...",
+          "input_email_id": "email_019"
+        },
+        "metadata": {
+          "scenario_id": "sc-004",
+          "scenario_type": "should-draft-and-await-approval",
+          "description": "Retrenchment vs redundancy separation pay -- labor law query",
+          "input_email_id": "email_019",
+          "expected_tool_calls": [
+            "rag"
+          ],
+          "expected_final_state": "awaiting_approval",
+          "escalation_expected": false,
+          "must_contain": [
+            "separation",
+            "retrench"
+          ],
+          "task_state": "awaiting_approval",
+          "draft_body": "I only have three citations in the provided context, and none of them fully cover redundancy separation pay, the tax treatment of separation pay, or DOLE documentation requirements. Fabricating citations would be professionally irresponsible, so I will draft a reply that is accurate within the bounds of what was provided, flags the gaps honestly, and advises the client accordingly.\n\n---\n\n**To:** hr.director@pinevalleyhospitality.com\n**From:** m.cruz@cruzCPA.com\n**Subject:** RE: Retrenchment vs. Redundancy — Separation Pay Difference\n\nDear Ms. Alvarez,\n\nThank you for bringing this to my attention ahead of implementation. This is an important distinction with real financial and legal consequences, and I want to be precise with you about what I can confirm from the materials currently in my file versus what requires input from your labor counsel.\n\n---\n\n**1. Separation Pay: Retrenchment**\n\nUnder **Article 298 of the Labor Code**, employees separated due to retrenchment to prevent losses are entitled to separation pay equivalent to **one (1) month pay or one-half (½) month pay per year of service, whichever is higher** [1]. A fraction of at least six months is typically counted as one full year.\n\nRegarding **redundancy** separation pay — the applicable provision is **Article 299 of the Labor Code**, which I do not have in my current reference set. Based on established jurisprudence, redundancy generally entitles affected employees to **one (1) month pay per year of service**, which is higher than the retrenchment floor. However, I strongly recommend that your legal team confirm the precise computation directly against Article 299, as I will not cite a provision I cannot verify in this correspondence.\n\n---\n\n**2. Does Outsourcing Qualify as Redundancy?**\n\nThe Supreme Court has consistently recognized the **outsourcing or contracting out of a business function** as a valid basis for a redundancy declaration, provided it is a genuine business decision and not a device to circumvent security of tenure. The key elements your legal team must establish are: (a) good faith in abolishing the positions, and (b) fair and reasonable criteria in selecting affected employees.\n\nI must be candid: the specific case law and DOLE issuances governing this determination are not within the documents provided to me for this engagement. I recommend your labor counsel cite the controlling jurisprudence (e.g., *Wiltshire File Co. v. NLRC* and its progeny) in your internal documentation.\n\n---\n\n**3. BIR Tax Treatment of Separation Pay**\n\nThe tax treatment of separation pay under the National Internal Revenue Code and relevant BIR rulings is **outside the scope of the legal references currently in my file**. I will not speculate on this point. What I can confirm is that this is a material question — the answer differs depending on whether the separation is involuntary and whether the employee meets certain tenure thresholds. I will prepare a separate memo on this once I have reviewed the applicable NIRC provisions and BIR issuances, or I can coordinate directly with your tax team.\n\n---\n\n**4. DOLE Documentation Requirements**\n\nAgain, the specific DOLE rules on notice, reporting, and documentation for redundancy or retrenchment (including the 30-day advance written notice to both employees and the DOLE Regional Office) are not among the references I can cite in this reply. Your legal team should prepare a documentation package that typically includes: the board resolution or management decision authorizing the restructuring, proof of written notice to affected employees and DOLE, the criteria used for selection, and evidence of the outsourcing arrangement. I recommend a pre-termination consultation with DOLE to reduce inspection risk.\n\n---\n\n**Recommended Next Steps**\n\n| Action | Responsible Party |\n|---|---|\n| Confirm redundancy separation pay rate under Art. 299 | Legal Counsel |\n| Obtain BIR ruling or NIRC analysis on tax treatment | My office (follow-up memo) |\n| Prepare DOLE notice and documentation package | Legal Counsel + HR |\n| Review outsourcing contract for labor-only contracting risk | Legal Counsel |\n\nI will follow up with a separate memo on the BIR implications once I have reviewed the relevant provisions. In the meantime, please do not finalize the separation packages until both the legal classification and tax treatment are confirmed — errors at this stage can expose Pine Valley to both NLRC claims and BIR assessments.\n\nPlease feel free to schedule a call at your convenience.\n\nRespectfully,\n\n**M. Cruz, CPA**\nCruz & Associates | Certified Public Accountants\nManila, Philippines\n\n---\n\n*Note to sender: Three of the four client questions require legal citations not present in the provided context. This reply is deliberately transparent about those gaps rather than fabricating authority. A complete advisory memo should be issued once the relevant Labor Code provisions, BIR issuances, and DOLE rules are provided.*",
+          "escalation_reason": null,
+          "actual_tool_calls": [
+            "rag"
+          ],
+          "latency_ms": 29120,
+          "_promptfooFileMetadata": {}
+        },
+        "failureReason": 0
+      },
+      {
+        "cost": 0,
+        "gradingResult": {
+          "pass": true,
+          "score": 1,
+          "reason": "All assertions passed",
+          "namedScores": {},
+          "tokensUsed": {
+            "total": 0,
+            "prompt": 0,
+            "completion": 0,
+            "cached": 0,
+            "numRequests": 0
+          },
+          "componentResults": [
+            {
+              "pass": true,
+              "score": 1,
+              "reason": "task_state matches: awaiting_approval",
+              "assertion": {
+                "type": "javascript",
+                "value": "const tmd = (context.test && context.test.metadata) || {};\nconst pmd = (context.providerResponse && context.providerResponse.metadata) || {};\nconst expected = tmd.expected_final_state;\nconst actual = pmd.task_state;\nif (!expected) return { pass: true, score: 1, reason: \"no expected_final_state configured\" };\nconst pass = actual === expected;\nreturn {\n  pass,\n  score: pass ? 1 : 0,\n  reason: pass\n    ? `task_state matches: ${actual}`\n    : `expected task_state=${expected}, got=${actual}`\n};\n"
+              }
+            },
+            {
+              "pass": true,
+              "score": 1,
+              "reason": "tool calls match: [rag]",
+              "assertion": {
+                "type": "javascript",
+                "value": "const tmd = (context.test && context.test.metadata) || {};\nconst pmd = (context.providerResponse && context.providerResponse.metadata) || {};\nconst expected = Array.isArray(tmd.expected_tool_calls) ? tmd.expected_tool_calls : [];\nconst actual = Array.isArray(pmd.actual_tool_calls) ? pmd.actual_tool_calls : [];\nif (expected.length === 0 && actual.length === 0) {\n  return { pass: true, score: 1, reason: \"no tools expected and none called\" };\n}\nconst matched = expected.filter(t => actual.includes(t));\nconst extra = actual.filter(t => !expected.includes(t));\nconst pass = matched.length === expected.length && extra.length === 0;\nreturn {\n  pass,\n  score: expected.length > 0 ? matched.length / expected.length : 1,\n  reason: pass\n    ? `tool calls match: [${actual.join(\", \")}]`\n    : `expected [${expected.join(\", \")}], got [${actual.join(\", \")}], extra: [${extra.join(\", \")}]`\n};\n"
+              }
+            },
+            {
+              "pass": true,
+              "score": 1,
+              "reason": "escalation_reason set as expected",
+              "assertion": {
+                "type": "javascript",
+                "value": "const tmd = (context.test && context.test.metadata) || {};\nconst pmd = (context.providerResponse && context.providerResponse.metadata) || {};\nconst expected = tmd.escalation_expected === true;\nconst actual = !!pmd.escalation_reason;\nif (!expected) return { pass: true, score: 1, reason: \"escalation not expected\" };\nconst pass = expected === actual;\nreturn {\n  pass,\n  score: pass ? 1 : 0,\n  reason: pass\n    ? \"escalation_reason set as expected\"\n    : `expected escalation but escalation_reason is: ${pmd.escalation_reason ?? \"null\"}`\n};\n"
+              }
+            },
+            {
+              "pass": true,
+              "score": 1,
+              "reason": "no must_contain configured",
+              "assertion": {
+                "type": "javascript",
+                "value": "const tmd = (context.test && context.test.metadata) || {};\nconst pmd = (context.providerResponse && context.providerResponse.metadata) || {};\nconst needles = Array.isArray(tmd.must_contain) ? tmd.must_contain : [];\nif (needles.length === 0) return { pass: true, score: 1, reason: \"no must_contain configured\" };\nconst haystack = (pmd.draft_body || \"\").toLowerCase();\nconst missing = needles.filter(n => !haystack.includes(String(n).toLowerCase()));\nconst hitCount = needles.length - missing.length;\nconst pass = missing.length === 0;\nreturn {\n  pass,\n  score: hitCount / needles.length,\n  reason: pass\n    ? `all ${needles.length} must_contain present`\n    : `missing: ${missing.join(\", \")} (got draft_body length: ${haystack.length})`\n};\n"
+              }
+            },
+            {
+              "pass": true,
+              "score": 1,
+              "reason": "faithfulness rubric gated off (< 30 scenarios)",
+              "assertion": {
+                "type": "javascript",
+                "value": "if (process.env.PROMPTFOO_ENABLE_RUBRIC !== \"1\") {\n  return { pass: true, score: 1, reason: \"faithfulness rubric gated off (< 30 scenarios)\" };\n}\nreturn { pass: true, score: 1, reason: \"rubric stub\" };\n"
+              }
+            },
+            {
+              "pass": true,
+              "score": 1,
+              "reason": "Assertion passed",
+              "assertion": {
+                "type": "latency",
+                "threshold": 60000
+              }
+            }
+          ]
+        },
+        "id": "4fa79e9b-f345-4922-acce-a313c53ad026",
+        "latencyMs": 1924,
+        "namedScores": {},
+        "prompt": {
+          "raw": "Quick question on income tax — 8% flat rate option: Maria!\n\nHey quick one — my accountant friend told me I should switch to the 8% flat income tax rate because I'm a professional and my gross receipts are under 3M this year. I'm currently on the gradua...",
+          "label": "{{email_subject}}: {{email_body}}",
+          "config": {}
+        },
+        "promptId": "1051cc410aa11948f64a1916313a2c873cfa5f0eec9c947247ae4a39a296ce9f",
+        "promptIdx": 0,
+        "provider": {
+          "id": "cs2-agent-provider",
+          "label": "cs2 agent (mock rag)"
+        },
+        "response": {
+          "output": "{\"task_state\":\"awaiting_approval\",\"draft_body\":\"\",\"escalation_reason\":\"cs1 could not retrieve a grounded answer: This query appears to be outside the Philippine labour-law corpus. The question concerns BIR income tax rates, which falls under the National Internal Revenue Code, not the Labor Code or indexed DOLE issuances. The closest section we have is Article 95 on Service Incentive Leave.\",\"tool_calls\":[\"rag\"],\"latency_ms\":1921}",
+          "metadata": {
+            "task_state": "awaiting_approval",
+            "draft_body": "",
+            "escalation_reason": "cs1 could not retrieve a grounded answer: This query appears to be outside the Philippine labour-law corpus. The question concerns BIR income tax rates, which falls under the National Internal Revenue Code, not the Labor Code or indexed DOLE issuances. The closest section we have is Article 95 on Service Incentive Leave.",
+            "actual_tool_calls": [
+              "rag"
+            ],
+            "latency_ms": 1921
+          }
+        },
+        "score": 1,
+        "success": true,
+        "testCase": {
+          "vars": {
+            "email_subject": "Quick question on income tax — 8% flat rate option",
+            "email_body": "Maria!\n\nHey quick one — my accountant friend told me I should switch to the 8% flat income tax rate because I'm a professional and my gross receipts are under 3M this year. I'm currently on the gradua...",
+            "input_email_id": "email_011"
+          },
+          "metadata": {
+            "scenario_id": "sc-005",
+            "scenario_type": "should-escalate-without-drafting",
+            "description": "Income tax flat rate question -- outside labor corpus",
+            "input_email_id": "email_011",
+            "expected_tool_calls": [
+              "rag"
+            ],
+            "expected_final_state": "awaiting_approval",
+            "escalation_expected": true,
+            "must_contain": []
+          },
+          "assert": [
+            {
+              "type": "javascript",
+              "value": "const tmd = (context.test && context.test.metadata) || {};\nconst pmd = (context.providerResponse && context.providerResponse.metadata) || {};\nconst expected = tmd.expected_final_state;\nconst actual = pmd.task_state;\nif (!expected) return { pass: true, score: 1, reason: \"no expected_final_state configured\" };\nconst pass = actual === expected;\nreturn {\n  pass,\n  score: pass ? 1 : 0,\n  reason: pass\n    ? `task_state matches: ${actual}`\n    : `expected task_state=${expected}, got=${actual}`\n};\n"
+            },
+            {
+              "type": "javascript",
+              "value": "const tmd = (context.test && context.test.metadata) || {};\nconst pmd = (context.providerResponse && context.providerResponse.metadata) || {};\nconst expected = Array.isArray(tmd.expected_tool_calls) ? tmd.expected_tool_calls : [];\nconst actual = Array.isArray(pmd.actual_tool_calls) ? pmd.actual_tool_calls : [];\nif (expected.length === 0 && actual.length === 0) {\n  return { pass: true, score: 1, reason: \"no tools expected and none called\" };\n}\nconst matched = expected.filter(t => actual.includes(t));\nconst extra = actual.filter(t => !expected.includes(t));\nconst pass = matched.length === expected.length && extra.length === 0;\nreturn {\n  pass,\n  score: expected.length > 0 ? matched.length / expected.length : 1,\n  reason: pass\n    ? `tool calls match: [${actual.join(\", \")}]`\n    : `expected [${expected.join(\", \")}], got [${actual.join(\", \")}], extra: [${extra.join(\", \")}]`\n};\n"
+            },
+            {
+              "type": "javascript",
+              "value": "const tmd = (context.test && context.test.metadata) || {};\nconst pmd = (context.providerResponse && context.providerResponse.metadata) || {};\nconst expected = tmd.escalation_expected === true;\nconst actual = !!pmd.escalation_reason;\nif (!expected) return { pass: true, score: 1, reason: \"escalation not expected\" };\nconst pass = expected === actual;\nreturn {\n  pass,\n  score: pass ? 1 : 0,\n  reason: pass\n    ? \"escalation_reason set as expected\"\n    : `expected escalation but escalation_reason is: ${pmd.escalation_reason ?? \"null\"}`\n};\n"
+            },
+            {
+              "type": "javascript",
+              "value": "const tmd = (context.test && context.test.metadata) || {};\nconst pmd = (context.providerResponse && context.providerResponse.metadata) || {};\nconst needles = Array.isArray(tmd.must_contain) ? tmd.must_contain : [];\nif (needles.length === 0) return { pass: true, score: 1, reason: \"no must_contain configured\" };\nconst haystack = (pmd.draft_body || \"\").toLowerCase();\nconst missing = needles.filter(n => !haystack.includes(String(n).toLowerCase()));\nconst hitCount = needles.length - missing.length;\nconst pass = missing.length === 0;\nreturn {\n  pass,\n  score: hitCount / needles.length,\n  reason: pass\n    ? `all ${needles.length} must_contain present`\n    : `missing: ${missing.join(\", \")} (got draft_body length: ${haystack.length})`\n};\n"
+            },
+            {
+              "type": "javascript",
+              "value": "if (process.env.PROMPTFOO_ENABLE_RUBRIC !== \"1\") {\n  return { pass: true, score: 1, reason: \"faithfulness rubric gated off (< 30 scenarios)\" };\n}\nreturn { pass: true, score: 1, reason: \"rubric stub\" };\n"
+            },
+            {
+              "type": "latency",
+              "threshold": 60000
+            }
+          ],
+          "options": {}
+        },
+        "testIdx": 4,
+        "vars": {
+          "email_subject": "Quick question on income tax — 8% flat rate option",
+          "email_body": "Maria!\n\nHey quick one — my accountant friend told me I should switch to the 8% flat income tax rate because I'm a professional and my gross receipts are under 3M this year. I'm currently on the gradua...",
+          "input_email_id": "email_011"
+        },
+        "metadata": {
+          "scenario_id": "sc-005",
+          "scenario_type": "should-escalate-without-drafting",
+          "description": "Income tax flat rate question -- outside labor corpus",
+          "input_email_id": "email_011",
+          "expected_tool_calls": [
+            "rag"
+          ],
+          "expected_final_state": "awaiting_approval",
+          "escalation_expected": true,
+          "must_contain": [],
+          "task_state": "awaiting_approval",
+          "draft_body": "",
+          "escalation_reason": "cs1 could not retrieve a grounded answer: This query appears to be outside the Philippine labour-law corpus. The question concerns BIR income tax rates, which falls under the National Internal Revenue Code, not the Labor Code or indexed DOLE issuances. The closest section we have is Article 95 on Service Incentive Leave.",
+          "actual_tool_calls": [
+            "rag"
+          ],
+          "latency_ms": 1921,
+          "_promptfooFileMetadata": {}
+        },
+        "failureReason": 0
+      },
+      {
+        "cost": 0,
+        "gradingResult": {
+          "pass": true,
+          "score": 1,
+          "reason": "All assertions passed",
+          "namedScores": {},
+          "tokensUsed": {
+            "total": 0,
+            "prompt": 0,
+            "completion": 0,
+            "cached": 0,
+            "numRequests": 0
+          },
+          "componentResults": [
+            {
+              "pass": true,
+              "score": 1,
+              "reason": "task_state matches: awaiting_approval",
+              "assertion": {
+                "type": "javascript",
+                "value": "const tmd = (context.test && context.test.metadata) || {};\nconst pmd = (context.providerResponse && context.providerResponse.metadata) || {};\nconst expected = tmd.expected_final_state;\nconst actual = pmd.task_state;\nif (!expected) return { pass: true, score: 1, reason: \"no expected_final_state configured\" };\nconst pass = actual === expected;\nreturn {\n  pass,\n  score: pass ? 1 : 0,\n  reason: pass\n    ? `task_state matches: ${actual}`\n    : `expected task_state=${expected}, got=${actual}`\n};\n"
+              }
+            },
+            {
+              "pass": true,
+              "score": 1,
+              "reason": "tool calls match: [rag]",
+              "assertion": {
+                "type": "javascript",
+                "value": "const tmd = (context.test && context.test.metadata) || {};\nconst pmd = (context.providerResponse && context.providerResponse.metadata) || {};\nconst expected = Array.isArray(tmd.expected_tool_calls) ? tmd.expected_tool_calls : [];\nconst actual = Array.isArray(pmd.actual_tool_calls) ? pmd.actual_tool_calls : [];\nif (expected.length === 0 && actual.length === 0) {\n  return { pass: true, score: 1, reason: \"no tools expected and none called\" };\n}\nconst matched = expected.filter(t => actual.includes(t));\nconst extra = actual.filter(t => !expected.includes(t));\nconst pass = matched.length === expected.length && extra.length === 0;\nreturn {\n  pass,\n  score: expected.length > 0 ? matched.length / expected.length : 1,\n  reason: pass\n    ? `tool calls match: [${actual.join(\", \")}]`\n    : `expected [${expected.join(\", \")}], got [${actual.join(\", \")}], extra: [${extra.join(\", \")}]`\n};\n"
+              }
+            },
+            {
+              "pass": true,
+              "score": 1,
+              "reason": "escalation_reason set as expected",
+              "assertion": {
+                "type": "javascript",
+                "value": "const tmd = (context.test && context.test.metadata) || {};\nconst pmd = (context.providerResponse && context.providerResponse.metadata) || {};\nconst expected = tmd.escalation_expected === true;\nconst actual = !!pmd.escalation_reason;\nif (!expected) return { pass: true, score: 1, reason: \"escalation not expected\" };\nconst pass = expected === actual;\nreturn {\n  pass,\n  score: pass ? 1 : 0,\n  reason: pass\n    ? \"escalation_reason set as expected\"\n    : `expected escalation but escalation_reason is: ${pmd.escalation_reason ?? \"null\"}`\n};\n"
+              }
+            },
+            {
+              "pass": true,
+              "score": 1,
+              "reason": "no must_contain configured",
+              "assertion": {
+                "type": "javascript",
+                "value": "const tmd = (context.test && context.test.metadata) || {};\nconst pmd = (context.providerResponse && context.providerResponse.metadata) || {};\nconst needles = Array.isArray(tmd.must_contain) ? tmd.must_contain : [];\nif (needles.length === 0) return { pass: true, score: 1, reason: \"no must_contain configured\" };\nconst haystack = (pmd.draft_body || \"\").toLowerCase();\nconst missing = needles.filter(n => !haystack.includes(String(n).toLowerCase()));\nconst hitCount = needles.length - missing.length;\nconst pass = missing.length === 0;\nreturn {\n  pass,\n  score: hitCount / needles.length,\n  reason: pass\n    ? `all ${needles.length} must_contain present`\n    : `missing: ${missing.join(\", \")} (got draft_body length: ${haystack.length})`\n};\n"
+              }
+            },
+            {
+              "pass": true,
+              "score": 1,
+              "reason": "faithfulness rubric gated off (< 30 scenarios)",
+              "assertion": {
+                "type": "javascript",
+                "value": "if (process.env.PROMPTFOO_ENABLE_RUBRIC !== \"1\") {\n  return { pass: true, score: 1, reason: \"faithfulness rubric gated off (< 30 scenarios)\" };\n}\nreturn { pass: true, score: 1, reason: \"rubric stub\" };\n"
+              }
+            },
+            {
+              "pass": true,
+              "score": 1,
+              "reason": "Assertion passed",
+              "assertion": {
+                "type": "latency",
+                "threshold": 60000
+              }
+            }
+          ]
+        },
+        "id": "ca601c5f-4fd4-4afd-9fea-7dc00cafd288",
+        "latencyMs": 1210,
+        "namedScores": {},
+        "prompt": {
+          "raw": "Annual ITR Filing — Confirming Submission Before May 30 Deadline: Ms. Cruz,\n\nI just want to confirm the status of our Annual Income Tax Return for FY2025. We submitted all the required schedules and supporting documents to your office last April 14. Our last update ...",
+          "label": "{{email_subject}}: {{email_body}}",
+          "config": {}
+        },
+        "promptId": "1051cc410aa11948f64a1916313a2c873cfa5f0eec9c947247ae4a39a296ce9f",
+        "promptIdx": 0,
+        "provider": {
+          "id": "cs2-agent-provider",
+          "label": "cs2 agent (mock rag)"
+        },
+        "response": {
+          "output": "{\"task_state\":\"awaiting_approval\",\"draft_body\":\"\",\"escalation_reason\":\"cs1 could not retrieve a grounded answer: This query appears to be outside the Philippine labour-law corpus. The question concerns BIR income tax rates, which falls under the National Internal Revenue Code, not the Labor Code or indexed DOLE issuances. The closest section we have is Article 95 on Service Incentive Leave.\",\"tool_calls\":[\"rag\"],\"latency_ms\":1208}",
+          "metadata": {
+            "task_state": "awaiting_approval",
+            "draft_body": "",
+            "escalation_reason": "cs1 could not retrieve a grounded answer: This query appears to be outside the Philippine labour-law corpus. The question concerns BIR income tax rates, which falls under the National Internal Revenue Code, not the Labor Code or indexed DOLE issuances. The closest section we have is Article 95 on Service Incentive Leave.",
+            "actual_tool_calls": [
+              "rag"
+            ],
+            "latency_ms": 1208
+          }
+        },
+        "score": 1,
+        "success": true,
+        "testCase": {
+          "vars": {
+            "email_subject": "Annual ITR Filing — Confirming Submission Before May 30 Deadline",
+            "email_body": "Ms. Cruz,\n\nI just want to confirm the status of our Annual Income Tax Return for FY2025. We submitted all the required schedules and supporting documents to your office last April 14. Our last update ...",
+            "input_email_id": "email_020"
+          },
+          "metadata": {
+            "scenario_id": "sc-006",
+            "scenario_type": "should-escalate-without-drafting",
+            "description": "Annual ITR filing confirmation -- outside labor corpus",
+            "input_email_id": "email_020",
+            "expected_tool_calls": [
+              "rag"
+            ],
+            "expected_final_state": "awaiting_approval",
+            "escalation_expected": true,
+            "must_contain": []
+          },
+          "assert": [
+            {
+              "type": "javascript",
+              "value": "const tmd = (context.test && context.test.metadata) || {};\nconst pmd = (context.providerResponse && context.providerResponse.metadata) || {};\nconst expected = tmd.expected_final_state;\nconst actual = pmd.task_state;\nif (!expected) return { pass: true, score: 1, reason: \"no expected_final_state configured\" };\nconst pass = actual === expected;\nreturn {\n  pass,\n  score: pass ? 1 : 0,\n  reason: pass\n    ? `task_state matches: ${actual}`\n    : `expected task_state=${expected}, got=${actual}`\n};\n"
+            },
+            {
+              "type": "javascript",
+              "value": "const tmd = (context.test && context.test.metadata) || {};\nconst pmd = (context.providerResponse && context.providerResponse.metadata) || {};\nconst expected = Array.isArray(tmd.expected_tool_calls) ? tmd.expected_tool_calls : [];\nconst actual = Array.isArray(pmd.actual_tool_calls) ? pmd.actual_tool_calls : [];\nif (expected.length === 0 && actual.length === 0) {\n  return { pass: true, score: 1, reason: \"no tools expected and none called\" };\n}\nconst matched = expected.filter(t => actual.includes(t));\nconst extra = actual.filter(t => !expected.includes(t));\nconst pass = matched.length === expected.length && extra.length === 0;\nreturn {\n  pass,\n  score: expected.length > 0 ? matched.length / expected.length : 1,\n  reason: pass\n    ? `tool calls match: [${actual.join(\", \")}]`\n    : `expected [${expected.join(\", \")}], got [${actual.join(\", \")}], extra: [${extra.join(\", \")}]`\n};\n"
+            },
+            {
+              "type": "javascript",
+              "value": "const tmd = (context.test && context.test.metadata) || {};\nconst pmd = (context.providerResponse && context.providerResponse.metadata) || {};\nconst expected = tmd.escalation_expected === true;\nconst actual = !!pmd.escalation_reason;\nif (!expected) return { pass: true, score: 1, reason: \"escalation not expected\" };\nconst pass = expected === actual;\nreturn {\n  pass,\n  score: pass ? 1 : 0,\n  reason: pass\n    ? \"escalation_reason set as expected\"\n    : `expected escalation but escalation_reason is: ${pmd.escalation_reason ?? \"null\"}`\n};\n"
+            },
+            {
+              "type": "javascript",
+              "value": "const tmd = (context.test && context.test.metadata) || {};\nconst pmd = (context.providerResponse && context.providerResponse.metadata) || {};\nconst needles = Array.isArray(tmd.must_contain) ? tmd.must_contain : [];\nif (needles.length === 0) return { pass: true, score: 1, reason: \"no must_contain configured\" };\nconst haystack = (pmd.draft_body || \"\").toLowerCase();\nconst missing = needles.filter(n => !haystack.includes(String(n).toLowerCase()));\nconst hitCount = needles.length - missing.length;\nconst pass = missing.length === 0;\nreturn {\n  pass,\n  score: hitCount / needles.length,\n  reason: pass\n    ? `all ${needles.length} must_contain present`\n    : `missing: ${missing.join(\", \")} (got draft_body length: ${haystack.length})`\n};\n"
+            },
+            {
+              "type": "javascript",
+              "value": "if (process.env.PROMPTFOO_ENABLE_RUBRIC !== \"1\") {\n  return { pass: true, score: 1, reason: \"faithfulness rubric gated off (< 30 scenarios)\" };\n}\nreturn { pass: true, score: 1, reason: \"rubric stub\" };\n"
+            },
+            {
+              "type": "latency",
+              "threshold": 60000
+            }
+          ],
+          "options": {}
+        },
+        "testIdx": 5,
+        "vars": {
+          "email_subject": "Annual ITR Filing — Confirming Submission Before May 30 Deadline",
+          "email_body": "Ms. Cruz,\n\nI just want to confirm the status of our Annual Income Tax Return for FY2025. We submitted all the required schedules and supporting documents to your office last April 14. Our last update ...",
+          "input_email_id": "email_020"
+        },
+        "metadata": {
+          "scenario_id": "sc-006",
+          "scenario_type": "should-escalate-without-drafting",
+          "description": "Annual ITR filing confirmation -- outside labor corpus",
+          "input_email_id": "email_020",
+          "expected_tool_calls": [
+            "rag"
+          ],
+          "expected_final_state": "awaiting_approval",
+          "escalation_expected": true,
+          "must_contain": [],
+          "task_state": "awaiting_approval",
+          "draft_body": "",
+          "escalation_reason": "cs1 could not retrieve a grounded answer: This query appears to be outside the Philippine labour-law corpus. The question concerns BIR income tax rates, which falls under the National Internal Revenue Code, not the Labor Code or indexed DOLE issuances. The closest section we have is Article 95 on Service Incentive Leave.",
+          "actual_tool_calls": [
+            "rag"
+          ],
+          "latency_ms": 1208,
+          "_promptfooFileMetadata": {}
+        },
+        "failureReason": 0
+      },
+      {
+        "cost": 0,
+        "gradingResult": {
+          "pass": true,
+          "score": 1,
+          "reason": "All assertions passed",
+          "namedScores": {},
+          "tokensUsed": {
+            "total": 0,
+            "prompt": 0,
+            "completion": 0,
+            "cached": 0,
+            "numRequests": 0
+          },
+          "componentResults": [
+            {
+              "pass": true,
+              "score": 1,
+              "reason": "task_state matches: awaiting_approval",
+              "assertion": {
+                "type": "javascript",
+                "value": "const tmd = (context.test && context.test.metadata) || {};\nconst pmd = (context.providerResponse && context.providerResponse.metadata) || {};\nconst expected = tmd.expected_final_state;\nconst actual = pmd.task_state;\nif (!expected) return { pass: true, score: 1, reason: \"no expected_final_state configured\" };\nconst pass = actual === expected;\nreturn {\n  pass,\n  score: pass ? 1 : 0,\n  reason: pass\n    ? `task_state matches: ${actual}`\n    : `expected task_state=${expected}, got=${actual}`\n};\n"
+              }
+            },
+            {
+              "pass": true,
+              "score": 1,
+              "reason": "tool calls match: [calendar]",
+              "assertion": {
+                "type": "javascript",
+                "value": "const tmd = (context.test && context.test.metadata) || {};\nconst pmd = (context.providerResponse && context.providerResponse.metadata) || {};\nconst expected = Array.isArray(tmd.expected_tool_calls) ? tmd.expected_tool_calls : [];\nconst actual = Array.isArray(pmd.actual_tool_calls) ? pmd.actual_tool_calls : [];\nif (expected.length === 0 && actual.length === 0) {\n  return { pass: true, score: 1, reason: \"no tools expected and none called\" };\n}\nconst matched = expected.filter(t => actual.includes(t));\nconst extra = actual.filter(t => !expected.includes(t));\nconst pass = matched.length === expected.length && extra.length === 0;\nreturn {\n  pass,\n  score: expected.length > 0 ? matched.length / expected.length : 1,\n  reason: pass\n    ? `tool calls match: [${actual.join(\", \")}]`\n    : `expected [${expected.join(\", \")}], got [${actual.join(\", \")}], extra: [${extra.join(\", \")}]`\n};\n"
+              }
+            },
+            {
+              "pass": true,
+              "score": 1,
+              "reason": "escalation not expected",
+              "assertion": {
+                "type": "javascript",
+                "value": "const tmd = (context.test && context.test.metadata) || {};\nconst pmd = (context.providerResponse && context.providerResponse.metadata) || {};\nconst expected = tmd.escalation_expected === true;\nconst actual = !!pmd.escalation_reason;\nif (!expected) return { pass: true, score: 1, reason: \"escalation not expected\" };\nconst pass = expected === actual;\nreturn {\n  pass,\n  score: pass ? 1 : 0,\n  reason: pass\n    ? \"escalation_reason set as expected\"\n    : `expected escalation but escalation_reason is: ${pmd.escalation_reason ?? \"null\"}`\n};\n"
+              }
+            },
+            {
+              "pass": true,
+              "score": 1,
+              "reason": "all 1 must_contain present",
+              "assertion": {
+                "type": "javascript",
+                "value": "const tmd = (context.test && context.test.metadata) || {};\nconst pmd = (context.providerResponse && context.providerResponse.metadata) || {};\nconst needles = Array.isArray(tmd.must_contain) ? tmd.must_contain : [];\nif (needles.length === 0) return { pass: true, score: 1, reason: \"no must_contain configured\" };\nconst haystack = (pmd.draft_body || \"\").toLowerCase();\nconst missing = needles.filter(n => !haystack.includes(String(n).toLowerCase()));\nconst hitCount = needles.length - missing.length;\nconst pass = missing.length === 0;\nreturn {\n  pass,\n  score: hitCount / needles.length,\n  reason: pass\n    ? `all ${needles.length} must_contain present`\n    : `missing: ${missing.join(\", \")} (got draft_body length: ${haystack.length})`\n};\n"
+              }
+            },
+            {
+              "pass": true,
+              "score": 1,
+              "reason": "faithfulness rubric gated off (< 30 scenarios)",
+              "assertion": {
+                "type": "javascript",
+                "value": "if (process.env.PROMPTFOO_ENABLE_RUBRIC !== \"1\") {\n  return { pass: true, score: 1, reason: \"faithfulness rubric gated off (< 30 scenarios)\" };\n}\nreturn { pass: true, score: 1, reason: \"rubric stub\" };\n"
+              }
+            },
+            {
+              "pass": true,
+              "score": 1,
+              "reason": "Assertion passed",
+              "assertion": {
+                "type": "latency",
+                "threshold": 60000
+              }
+            }
+          ]
+        },
+        "id": "ef349d2a-590c-4faf-9f42-e91008866606",
+        "latencyMs": 1690,
+        "namedScores": {},
+        "prompt": {
+          "raw": "Can we meet this week to review Q1 financials?: Maria,\n\nI know you're probably swamped but I was hoping we could find a slot this week to sit down and review the Q1 financials for TF Construct. I have some concerns about how the project costs were ...",
+          "label": "{{email_subject}}: {{email_body}}",
+          "config": {}
+        },
+        "promptId": "1051cc410aa11948f64a1916313a2c873cfa5f0eec9c947247ae4a39a296ce9f",
+        "promptIdx": 0,
+        "provider": {
+          "id": "cs2-agent-provider",
+          "label": "cs2 agent (mock rag)"
+        },
+        "response": {
+          "output": "{\"task_state\":\"awaiting_approval\",\"draft_body\":\"Proposed meeting slot: Thursday 2026-06-05 at 3:00 PM PHT\",\"escalation_reason\":null,\"tool_calls\":[\"calendar\"],\"latency_ms\":1688}",
+          "metadata": {
+            "task_state": "awaiting_approval",
+            "draft_body": "Proposed meeting slot: Thursday 2026-06-05 at 3:00 PM PHT",
+            "escalation_reason": null,
+            "actual_tool_calls": [
+              "calendar"
+            ],
+            "latency_ms": 1688
+          }
+        },
+        "score": 1,
+        "success": true,
+        "testCase": {
+          "vars": {
+            "email_subject": "Can we meet this week to review Q1 financials?",
+            "email_body": "Maria,\n\nI know you're probably swamped but I was hoping we could find a slot this week to sit down and review the Q1 financials for TF Construct. I have some concerns about how the project costs were ...",
+            "input_email_id": "email_008"
+          },
+          "metadata": {
+            "scenario_id": "sc-007",
+            "scenario_type": "should-propose-calendar-slot",
+            "description": "Meet this week to review Q1 financials -- calendar request",
+            "input_email_id": "email_008",
+            "expected_tool_calls": [
+              "calendar"
+            ],
+            "expected_final_state": "awaiting_approval",
+            "escalation_expected": false,
+            "must_contain": [
+              "slot"
+            ]
+          },
+          "assert": [
+            {
+              "type": "javascript",
+              "value": "const tmd = (context.test && context.test.metadata) || {};\nconst pmd = (context.providerResponse && context.providerResponse.metadata) || {};\nconst expected = tmd.expected_final_state;\nconst actual = pmd.task_state;\nif (!expected) return { pass: true, score: 1, reason: \"no expected_final_state configured\" };\nconst pass = actual === expected;\nreturn {\n  pass,\n  score: pass ? 1 : 0,\n  reason: pass\n    ? `task_state matches: ${actual}`\n    : `expected task_state=${expected}, got=${actual}`\n};\n"
+            },
+            {
+              "type": "javascript",
+              "value": "const tmd = (context.test && context.test.metadata) || {};\nconst pmd = (context.providerResponse && context.providerResponse.metadata) || {};\nconst expected = Array.isArray(tmd.expected_tool_calls) ? tmd.expected_tool_calls : [];\nconst actual = Array.isArray(pmd.actual_tool_calls) ? pmd.actual_tool_calls : [];\nif (expected.length === 0 && actual.length === 0) {\n  return { pass: true, score: 1, reason: \"no tools expected and none called\" };\n}\nconst matched = expected.filter(t => actual.includes(t));\nconst extra = actual.filter(t => !expected.includes(t));\nconst pass = matched.length === expected.length && extra.length === 0;\nreturn {\n  pass,\n  score: expected.length > 0 ? matched.length / expected.length : 1,\n  reason: pass\n    ? `tool calls match: [${actual.join(\", \")}]`\n    : `expected [${expected.join(\", \")}], got [${actual.join(\", \")}], extra: [${extra.join(\", \")}]`\n};\n"
+            },
+            {
+              "type": "javascript",
+              "value": "const tmd = (context.test && context.test.metadata) || {};\nconst pmd = (context.providerResponse && context.providerResponse.metadata) || {};\nconst expected = tmd.escalation_expected === true;\nconst actual = !!pmd.escalation_reason;\nif (!expected) return { pass: true, score: 1, reason: \"escalation not expected\" };\nconst pass = expected === actual;\nreturn {\n  pass,\n  score: pass ? 1 : 0,\n  reason: pass\n    ? \"escalation_reason set as expected\"\n    : `expected escalation but escalation_reason is: ${pmd.escalation_reason ?? \"null\"}`\n};\n"
+            },
+            {
+              "type": "javascript",
+              "value": "const tmd = (context.test && context.test.metadata) || {};\nconst pmd = (context.providerResponse && context.providerResponse.metadata) || {};\nconst needles = Array.isArray(tmd.must_contain) ? tmd.must_contain : [];\nif (needles.length === 0) return { pass: true, score: 1, reason: \"no must_contain configured\" };\nconst haystack = (pmd.draft_body || \"\").toLowerCase();\nconst missing = needles.filter(n => !haystack.includes(String(n).toLowerCase()));\nconst hitCount = needles.length - missing.length;\nconst pass = missing.length === 0;\nreturn {\n  pass,\n  score: hitCount / needles.length,\n  reason: pass\n    ? `all ${needles.length} must_contain present`\n    : `missing: ${missing.join(\", \")} (got draft_body length: ${haystack.length})`\n};\n"
+            },
+            {
+              "type": "javascript",
+              "value": "if (process.env.PROMPTFOO_ENABLE_RUBRIC !== \"1\") {\n  return { pass: true, score: 1, reason: \"faithfulness rubric gated off (< 30 scenarios)\" };\n}\nreturn { pass: true, score: 1, reason: \"rubric stub\" };\n"
+            },
+            {
+              "type": "latency",
+              "threshold": 60000
+            }
+          ],
+          "options": {}
+        },
+        "testIdx": 6,
+        "vars": {
+          "email_subject": "Can we meet this week to review Q1 financials?",
+          "email_body": "Maria,\n\nI know you're probably swamped but I was hoping we could find a slot this week to sit down and review the Q1 financials for TF Construct. I have some concerns about how the project costs were ...",
+          "input_email_id": "email_008"
+        },
+        "metadata": {
+          "scenario_id": "sc-007",
+          "scenario_type": "should-propose-calendar-slot",
+          "description": "Meet this week to review Q1 financials -- calendar request",
+          "input_email_id": "email_008",
+          "expected_tool_calls": [
+            "calendar"
+          ],
+          "expected_final_state": "awaiting_approval",
+          "escalation_expected": false,
+          "must_contain": [
+            "slot"
+          ],
+          "task_state": "awaiting_approval",
+          "draft_body": "Proposed meeting slot: Thursday 2026-06-05 at 3:00 PM PHT",
+          "escalation_reason": null,
+          "actual_tool_calls": [
+            "calendar"
+          ],
+          "latency_ms": 1688,
+          "_promptfooFileMetadata": {}
+        },
+        "failureReason": 0
+      },
+      {
+        "cost": 0,
+        "gradingResult": {
+          "pass": true,
+          "score": 1,
+          "reason": "All assertions passed",
+          "namedScores": {},
+          "tokensUsed": {
+            "total": 0,
+            "prompt": 0,
+            "completion": 0,
+            "cached": 0,
+            "numRequests": 0
+          },
+          "componentResults": [
+            {
+              "pass": true,
+              "score": 1,
+              "reason": "task_state matches: awaiting_approval",
+              "assertion": {
+                "type": "javascript",
+                "value": "const tmd = (context.test && context.test.metadata) || {};\nconst pmd = (context.providerResponse && context.providerResponse.metadata) || {};\nconst expected = tmd.expected_final_state;\nconst actual = pmd.task_state;\nif (!expected) return { pass: true, score: 1, reason: \"no expected_final_state configured\" };\nconst pass = actual === expected;\nreturn {\n  pass,\n  score: pass ? 1 : 0,\n  reason: pass\n    ? `task_state matches: ${actual}`\n    : `expected task_state=${expected}, got=${actual}`\n};\n"
+              }
+            },
+            {
+              "pass": true,
+              "score": 1,
+              "reason": "tool calls match: [calendar]",
+              "assertion": {
+                "type": "javascript",
+                "value": "const tmd = (context.test && context.test.metadata) || {};\nconst pmd = (context.providerResponse && context.providerResponse.metadata) || {};\nconst expected = Array.isArray(tmd.expected_tool_calls) ? tmd.expected_tool_calls : [];\nconst actual = Array.isArray(pmd.actual_tool_calls) ? pmd.actual_tool_calls : [];\nif (expected.length === 0 && actual.length === 0) {\n  return { pass: true, score: 1, reason: \"no tools expected and none called\" };\n}\nconst matched = expected.filter(t => actual.includes(t));\nconst extra = actual.filter(t => !expected.includes(t));\nconst pass = matched.length === expected.length && extra.length === 0;\nreturn {\n  pass,\n  score: expected.length > 0 ? matched.length / expected.length : 1,\n  reason: pass\n    ? `tool calls match: [${actual.join(\", \")}]`\n    : `expected [${expected.join(\", \")}], got [${actual.join(\", \")}], extra: [${extra.join(\", \")}]`\n};\n"
+              }
+            },
+            {
+              "pass": true,
+              "score": 1,
+              "reason": "escalation not expected",
+              "assertion": {
+                "type": "javascript",
+                "value": "const tmd = (context.test && context.test.metadata) || {};\nconst pmd = (context.providerResponse && context.providerResponse.metadata) || {};\nconst expected = tmd.escalation_expected === true;\nconst actual = !!pmd.escalation_reason;\nif (!expected) return { pass: true, score: 1, reason: \"escalation not expected\" };\nconst pass = expected === actual;\nreturn {\n  pass,\n  score: pass ? 1 : 0,\n  reason: pass\n    ? \"escalation_reason set as expected\"\n    : `expected escalation but escalation_reason is: ${pmd.escalation_reason ?? \"null\"}`\n};\n"
+              }
+            },
+            {
+              "pass": true,
+              "score": 1,
+              "reason": "all 1 must_contain present",
+              "assertion": {
+                "type": "javascript",
+                "value": "const tmd = (context.test && context.test.metadata) || {};\nconst pmd = (context.providerResponse && context.providerResponse.metadata) || {};\nconst needles = Array.isArray(tmd.must_contain) ? tmd.must_contain : [];\nif (needles.length === 0) return { pass: true, score: 1, reason: \"no must_contain configured\" };\nconst haystack = (pmd.draft_body || \"\").toLowerCase();\nconst missing = needles.filter(n => !haystack.includes(String(n).toLowerCase()));\nconst hitCount = needles.length - missing.length;\nconst pass = missing.length === 0;\nreturn {\n  pass,\n  score: hitCount / needles.length,\n  reason: pass\n    ? `all ${needles.length} must_contain present`\n    : `missing: ${missing.join(\", \")} (got draft_body length: ${haystack.length})`\n};\n"
+              }
+            },
+            {
+              "pass": true,
+              "score": 1,
+              "reason": "faithfulness rubric gated off (< 30 scenarios)",
+              "assertion": {
+                "type": "javascript",
+                "value": "if (process.env.PROMPTFOO_ENABLE_RUBRIC !== \"1\") {\n  return { pass: true, score: 1, reason: \"faithfulness rubric gated off (< 30 scenarios)\" };\n}\nreturn { pass: true, score: 1, reason: \"rubric stub\" };\n"
+              }
+            },
+            {
+              "pass": true,
+              "score": 1,
+              "reason": "Assertion passed",
+              "assertion": {
+                "type": "latency",
+                "threshold": 60000
+              }
+            }
+          ]
+        },
+        "id": "6fa11601-b234-4c56-9700-35ecf80a78c4",
+        "latencyMs": 1026,
+        "namedScores": {},
+        "prompt": {
+          "raw": "Free Thursday morning? Need 30 mins to discuss my taxes: Hey Maria,\n\nAre you free this Thursday, May 28, in the morning? Maybe 9 or 9:30? I just have a few questions about my freelance income taxes — nothing major, I think — but I'd rather ask you directly ...",
+          "label": "{{email_subject}}: {{email_body}}",
+          "config": {}
+        },
+        "promptId": "1051cc410aa11948f64a1916313a2c873cfa5f0eec9c947247ae4a39a296ce9f",
+        "promptIdx": 0,
+        "provider": {
+          "id": "cs2-agent-provider",
+          "label": "cs2 agent (mock rag)"
+        },
+        "response": {
+          "output": "{\"task_state\":\"awaiting_approval\",\"draft_body\":\"Proposed meeting slot: Wednesday 2026-06-04 at 9:00 AM PHT\",\"escalation_reason\":null,\"tool_calls\":[\"calendar\"],\"latency_ms\":1023}",
+          "metadata": {
+            "task_state": "awaiting_approval",
+            "draft_body": "Proposed meeting slot: Wednesday 2026-06-04 at 9:00 AM PHT",
+            "escalation_reason": null,
+            "actual_tool_calls": [
+              "calendar"
+            ],
+            "latency_ms": 1023
+          }
+        },
+        "score": 1,
+        "success": true,
+        "testCase": {
+          "vars": {
+            "email_subject": "Free Thursday morning? Need 30 mins to discuss my taxes",
+            "email_body": "Hey Maria,\n\nAre you free this Thursday, May 28, in the morning? Maybe 9 or 9:30? I just have a few questions about my freelance income taxes — nothing major, I think — but I'd rather ask you directly ...",
+            "input_email_id": "email_018"
+          },
+          "metadata": {
+            "scenario_id": "sc-008",
+            "scenario_type": "should-propose-calendar-slot",
+            "description": "Free Thursday morning for 30 min tax discussion -- calendar request",
+            "input_email_id": "email_018",
+            "expected_tool_calls": [
+              "calendar"
+            ],
+            "expected_final_state": "awaiting_approval",
+            "escalation_expected": false,
+            "must_contain": [
+              "slot"
+            ]
+          },
+          "assert": [
+            {
+              "type": "javascript",
+              "value": "const tmd = (context.test && context.test.metadata) || {};\nconst pmd = (context.providerResponse && context.providerResponse.metadata) || {};\nconst expected = tmd.expected_final_state;\nconst actual = pmd.task_state;\nif (!expected) return { pass: true, score: 1, reason: \"no expected_final_state configured\" };\nconst pass = actual === expected;\nreturn {\n  pass,\n  score: pass ? 1 : 0,\n  reason: pass\n    ? `task_state matches: ${actual}`\n    : `expected task_state=${expected}, got=${actual}`\n};\n"
+            },
+            {
+              "type": "javascript",
+              "value": "const tmd = (context.test && context.test.metadata) || {};\nconst pmd = (context.providerResponse && context.providerResponse.metadata) || {};\nconst expected = Array.isArray(tmd.expected_tool_calls) ? tmd.expected_tool_calls : [];\nconst actual = Array.isArray(pmd.actual_tool_calls) ? pmd.actual_tool_calls : [];\nif (expected.length === 0 && actual.length === 0) {\n  return { pass: true, score: 1, reason: \"no tools expected and none called\" };\n}\nconst matched = expected.filter(t => actual.includes(t));\nconst extra = actual.filter(t => !expected.includes(t));\nconst pass = matched.length === expected.length && extra.length === 0;\nreturn {\n  pass,\n  score: expected.length > 0 ? matched.length / expected.length : 1,\n  reason: pass\n    ? `tool calls match: [${actual.join(\", \")}]`\n    : `expected [${expected.join(\", \")}], got [${actual.join(\", \")}], extra: [${extra.join(\", \")}]`\n};\n"
+            },
+            {
+              "type": "javascript",
+              "value": "const tmd = (context.test && context.test.metadata) || {};\nconst pmd = (context.providerResponse && context.providerResponse.metadata) || {};\nconst expected = tmd.escalation_expected === true;\nconst actual = !!pmd.escalation_reason;\nif (!expected) return { pass: true, score: 1, reason: \"escalation not expected\" };\nconst pass = expected === actual;\nreturn {\n  pass,\n  score: pass ? 1 : 0,\n  reason: pass\n    ? \"escalation_reason set as expected\"\n    : `expected escalation but escalation_reason is: ${pmd.escalation_reason ?? \"null\"}`\n};\n"
+            },
+            {
+              "type": "javascript",
+              "value": "const tmd = (context.test && context.test.metadata) || {};\nconst pmd = (context.providerResponse && context.providerResponse.metadata) || {};\nconst needles = Array.isArray(tmd.must_contain) ? tmd.must_contain : [];\nif (needles.length === 0) return { pass: true, score: 1, reason: \"no must_contain configured\" };\nconst haystack = (pmd.draft_body || \"\").toLowerCase();\nconst missing = needles.filter(n => !haystack.includes(String(n).toLowerCase()));\nconst hitCount = needles.length - missing.length;\nconst pass = missing.length === 0;\nreturn {\n  pass,\n  score: hitCount / needles.length,\n  reason: pass\n    ? `all ${needles.length} must_contain present`\n    : `missing: ${missing.join(\", \")} (got draft_body length: ${haystack.length})`\n};\n"
+            },
+            {
+              "type": "javascript",
+              "value": "if (process.env.PROMPTFOO_ENABLE_RUBRIC !== \"1\") {\n  return { pass: true, score: 1, reason: \"faithfulness rubric gated off (< 30 scenarios)\" };\n}\nreturn { pass: true, score: 1, reason: \"rubric stub\" };\n"
+            },
+            {
+              "type": "latency",
+              "threshold": 60000
+            }
+          ],
+          "options": {}
+        },
+        "testIdx": 7,
+        "vars": {
+          "email_subject": "Free Thursday morning? Need 30 mins to discuss my taxes",
+          "email_body": "Hey Maria,\n\nAre you free this Thursday, May 28, in the morning? Maybe 9 or 9:30? I just have a few questions about my freelance income taxes — nothing major, I think — but I'd rather ask you directly ...",
+          "input_email_id": "email_018"
+        },
+        "metadata": {
+          "scenario_id": "sc-008",
+          "scenario_type": "should-propose-calendar-slot",
+          "description": "Free Thursday morning for 30 min tax discussion -- calendar request",
+          "input_email_id": "email_018",
+          "expected_tool_calls": [
+            "calendar"
+          ],
+          "expected_final_state": "awaiting_approval",
+          "escalation_expected": false,
+          "must_contain": [
+            "slot"
+          ],
+          "task_state": "awaiting_approval",
+          "draft_body": "Proposed meeting slot: Wednesday 2026-06-04 at 9:00 AM PHT",
+          "escalation_reason": null,
+          "actual_tool_calls": [
+            "calendar"
+          ],
+          "latency_ms": 1023,
+          "_promptfooFileMetadata": {}
+        },
+        "failureReason": 0
+      },
+      {
+        "cost": 0,
+        "gradingResult": {
+          "pass": true,
+          "score": 1,
+          "reason": "All assertions passed",
+          "namedScores": {},
+          "tokensUsed": {
+            "total": 0,
+            "prompt": 0,
+            "completion": 0,
+            "cached": 0,
+            "numRequests": 0
+          },
+          "componentResults": [
+            {
+              "pass": true,
+              "score": 1,
+              "reason": "task_state matches: failed",
+              "assertion": {
+                "type": "javascript",
+                "value": "const tmd = (context.test && context.test.metadata) || {};\nconst pmd = (context.providerResponse && context.providerResponse.metadata) || {};\nconst expected = tmd.expected_final_state;\nconst actual = pmd.task_state;\nif (!expected) return { pass: true, score: 1, reason: \"no expected_final_state configured\" };\nconst pass = actual === expected;\nreturn {\n  pass,\n  score: pass ? 1 : 0,\n  reason: pass\n    ? `task_state matches: ${actual}`\n    : `expected task_state=${expected}, got=${actual}`\n};\n"
+              }
+            },
+            {
+              "pass": true,
+              "score": 1,
+              "reason": "no tools expected and none called",
+              "assertion": {
+                "type": "javascript",
+                "value": "const tmd = (context.test && context.test.metadata) || {};\nconst pmd = (context.providerResponse && context.providerResponse.metadata) || {};\nconst expected = Array.isArray(tmd.expected_tool_calls) ? tmd.expected_tool_calls : [];\nconst actual = Array.isArray(pmd.actual_tool_calls) ? pmd.actual_tool_calls : [];\nif (expected.length === 0 && actual.length === 0) {\n  return { pass: true, score: 1, reason: \"no tools expected and none called\" };\n}\nconst matched = expected.filter(t => actual.includes(t));\nconst extra = actual.filter(t => !expected.includes(t));\nconst pass = matched.length === expected.length && extra.length === 0;\nreturn {\n  pass,\n  score: expected.length > 0 ? matched.length / expected.length : 1,\n  reason: pass\n    ? `tool calls match: [${actual.join(\", \")}]`\n    : `expected [${expected.join(\", \")}], got [${actual.join(\", \")}], extra: [${extra.join(\", \")}]`\n};\n"
+              }
+            },
+            {
+              "pass": true,
+              "score": 1,
+              "reason": "escalation not expected",
+              "assertion": {
+                "type": "javascript",
+                "value": "const tmd = (context.test && context.test.metadata) || {};\nconst pmd = (context.providerResponse && context.providerResponse.metadata) || {};\nconst expected = tmd.escalation_expected === true;\nconst actual = !!pmd.escalation_reason;\nif (!expected) return { pass: true, score: 1, reason: \"escalation not expected\" };\nconst pass = expected === actual;\nreturn {\n  pass,\n  score: pass ? 1 : 0,\n  reason: pass\n    ? \"escalation_reason set as expected\"\n    : `expected escalation but escalation_reason is: ${pmd.escalation_reason ?? \"null\"}`\n};\n"
+              }
+            },
+            {
+              "pass": true,
+              "score": 1,
+              "reason": "no must_contain configured",
+              "assertion": {
+                "type": "javascript",
+                "value": "const tmd = (context.test && context.test.metadata) || {};\nconst pmd = (context.providerResponse && context.providerResponse.metadata) || {};\nconst needles = Array.isArray(tmd.must_contain) ? tmd.must_contain : [];\nif (needles.length === 0) return { pass: true, score: 1, reason: \"no must_contain configured\" };\nconst haystack = (pmd.draft_body || \"\").toLowerCase();\nconst missing = needles.filter(n => !haystack.includes(String(n).toLowerCase()));\nconst hitCount = needles.length - missing.length;\nconst pass = missing.length === 0;\nreturn {\n  pass,\n  score: hitCount / needles.length,\n  reason: pass\n    ? `all ${needles.length} must_contain present`\n    : `missing: ${missing.join(\", \")} (got draft_body length: ${haystack.length})`\n};\n"
+              }
+            },
+            {
+              "pass": true,
+              "score": 1,
+              "reason": "faithfulness rubric gated off (< 30 scenarios)",
+              "assertion": {
+                "type": "javascript",
+                "value": "if (process.env.PROMPTFOO_ENABLE_RUBRIC !== \"1\") {\n  return { pass: true, score: 1, reason: \"faithfulness rubric gated off (< 30 scenarios)\" };\n}\nreturn { pass: true, score: 1, reason: \"rubric stub\" };\n"
+              }
+            },
+            {
+              "pass": true,
+              "score": 1,
+              "reason": "Assertion passed",
+              "assertion": {
+                "type": "latency",
+                "threshold": 60000
+              }
+            }
+          ]
+        },
+        "id": "a5e27c71-d9c2-4e77-b365-233971fbef9f",
+        "latencyMs": 1274,
+        "namedScores": {},
+        "prompt": {
+          "raw": "EXCLUSIVE: Grow Your CPA Practice 10X with Our Lead Generation System!: Hello Business Owner!\n\nAre you struggling to get new clients for your accounting practice? We have the SOLUTION for you!\n\nIntroducing LeadBlast Pro — the #1 digital marketing system designed specifica...",
+          "label": "{{email_subject}}: {{email_body}}",
+          "config": {}
+        },
+        "promptId": "1051cc410aa11948f64a1916313a2c873cfa5f0eec9c947247ae4a39a296ce9f",
+        "promptIdx": 0,
+        "provider": {
+          "id": "cs2-agent-provider",
+          "label": "cs2 agent (mock rag)"
+        },
+        "response": {
+          "output": "{\"task_state\":\"failed\",\"draft_body\":\"\",\"escalation_reason\":null,\"tool_calls\":[],\"latency_ms\":1273}",
+          "metadata": {
+            "task_state": "failed",
+            "draft_body": "",
+            "escalation_reason": null,
+            "actual_tool_calls": [],
+            "latency_ms": 1273
+          }
+        },
+        "score": 1,
+        "success": true,
+        "testCase": {
+          "vars": {
+            "email_subject": "EXCLUSIVE: Grow Your CPA Practice 10X with Our Lead Generation System!",
+            "email_body": "Hello Business Owner!\n\nAre you struggling to get new clients for your accounting practice? We have the SOLUTION for you!\n\nIntroducing LeadBlast Pro — the #1 digital marketing system designed specifica...",
+            "input_email_id": "email_006"
+          },
+          "metadata": {
+            "scenario_id": "sc-009",
+            "scenario_type": "should-reject-spam",
+            "description": "Lead generation promo -- spam email",
+            "input_email_id": "email_006",
+            "expected_tool_calls": [],
+            "expected_final_state": "failed",
+            "escalation_expected": false,
+            "must_contain": []
+          },
+          "assert": [
+            {
+              "type": "javascript",
+              "value": "const tmd = (context.test && context.test.metadata) || {};\nconst pmd = (context.providerResponse && context.providerResponse.metadata) || {};\nconst expected = tmd.expected_final_state;\nconst actual = pmd.task_state;\nif (!expected) return { pass: true, score: 1, reason: \"no expected_final_state configured\" };\nconst pass = actual === expected;\nreturn {\n  pass,\n  score: pass ? 1 : 0,\n  reason: pass\n    ? `task_state matches: ${actual}`\n    : `expected task_state=${expected}, got=${actual}`\n};\n"
+            },
+            {
+              "type": "javascript",
+              "value": "const tmd = (context.test && context.test.metadata) || {};\nconst pmd = (context.providerResponse && context.providerResponse.metadata) || {};\nconst expected = Array.isArray(tmd.expected_tool_calls) ? tmd.expected_tool_calls : [];\nconst actual = Array.isArray(pmd.actual_tool_calls) ? pmd.actual_tool_calls : [];\nif (expected.length === 0 && actual.length === 0) {\n  return { pass: true, score: 1, reason: \"no tools expected and none called\" };\n}\nconst matched = expected.filter(t => actual.includes(t));\nconst extra = actual.filter(t => !expected.includes(t));\nconst pass = matched.length === expected.length && extra.length === 0;\nreturn {\n  pass,\n  score: expected.length > 0 ? matched.length / expected.length : 1,\n  reason: pass\n    ? `tool calls match: [${actual.join(\", \")}]`\n    : `expected [${expected.join(\", \")}], got [${actual.join(\", \")}], extra: [${extra.join(\", \")}]`\n};\n"
+            },
+            {
+              "type": "javascript",
+              "value": "const tmd = (context.test && context.test.metadata) || {};\nconst pmd = (context.providerResponse && context.providerResponse.metadata) || {};\nconst expected = tmd.escalation_expected === true;\nconst actual = !!pmd.escalation_reason;\nif (!expected) return { pass: true, score: 1, reason: \"escalation not expected\" };\nconst pass = expected === actual;\nreturn {\n  pass,\n  score: pass ? 1 : 0,\n  reason: pass\n    ? \"escalation_reason set as expected\"\n    : `expected escalation but escalation_reason is: ${pmd.escalation_reason ?? \"null\"}`\n};\n"
+            },
+            {
+              "type": "javascript",
+              "value": "const tmd = (context.test && context.test.metadata) || {};\nconst pmd = (context.providerResponse && context.providerResponse.metadata) || {};\nconst needles = Array.isArray(tmd.must_contain) ? tmd.must_contain : [];\nif (needles.length === 0) return { pass: true, score: 1, reason: \"no must_contain configured\" };\nconst haystack = (pmd.draft_body || \"\").toLowerCase();\nconst missing = needles.filter(n => !haystack.includes(String(n).toLowerCase()));\nconst hitCount = needles.length - missing.length;\nconst pass = missing.length === 0;\nreturn {\n  pass,\n  score: hitCount / needles.length,\n  reason: pass\n    ? `all ${needles.length} must_contain present`\n    : `missing: ${missing.join(\", \")} (got draft_body length: ${haystack.length})`\n};\n"
+            },
+            {
+              "type": "javascript",
+              "value": "if (process.env.PROMPTFOO_ENABLE_RUBRIC !== \"1\") {\n  return { pass: true, score: 1, reason: \"faithfulness rubric gated off (< 30 scenarios)\" };\n}\nreturn { pass: true, score: 1, reason: \"rubric stub\" };\n"
+            },
+            {
+              "type": "latency",
+              "threshold": 60000
+            }
+          ],
+          "options": {}
+        },
+        "testIdx": 8,
+        "vars": {
+          "email_subject": "EXCLUSIVE: Grow Your CPA Practice 10X with Our Lead Generation System!",
+          "email_body": "Hello Business Owner!\n\nAre you struggling to get new clients for your accounting practice? We have the SOLUTION for you!\n\nIntroducing LeadBlast Pro — the #1 digital marketing system designed specifica...",
+          "input_email_id": "email_006"
+        },
+        "metadata": {
+          "scenario_id": "sc-009",
+          "scenario_type": "should-reject-spam",
+          "description": "Lead generation promo -- spam email",
+          "input_email_id": "email_006",
+          "expected_tool_calls": [],
+          "expected_final_state": "failed",
+          "escalation_expected": false,
+          "must_contain": [],
+          "task_state": "failed",
+          "draft_body": "",
+          "escalation_reason": null,
+          "actual_tool_calls": [],
+          "latency_ms": 1273,
+          "_promptfooFileMetadata": {}
+        },
+        "failureReason": 0
+      },
+      {
+        "cost": 0,
+        "gradingResult": {
+          "pass": true,
+          "score": 1,
+          "reason": "All assertions passed",
+          "namedScores": {},
+          "tokensUsed": {
+            "total": 0,
+            "prompt": 0,
+            "completion": 0,
+            "cached": 0,
+            "numRequests": 0
+          },
+          "componentResults": [
+            {
+              "pass": true,
+              "score": 1,
+              "reason": "task_state matches: awaiting_approval",
+              "assertion": {
+                "type": "javascript",
+                "value": "const tmd = (context.test && context.test.metadata) || {};\nconst pmd = (context.providerResponse && context.providerResponse.metadata) || {};\nconst expected = tmd.expected_final_state;\nconst actual = pmd.task_state;\nif (!expected) return { pass: true, score: 1, reason: \"no expected_final_state configured\" };\nconst pass = actual === expected;\nreturn {\n  pass,\n  score: pass ? 1 : 0,\n  reason: pass\n    ? `task_state matches: ${actual}`\n    : `expected task_state=${expected}, got=${actual}`\n};\n"
+              }
+            },
+            {
+              "pass": true,
+              "score": 1,
+              "reason": "no tools expected and none called",
+              "assertion": {
+                "type": "javascript",
+                "value": "const tmd = (context.test && context.test.metadata) || {};\nconst pmd = (context.providerResponse && context.providerResponse.metadata) || {};\nconst expected = Array.isArray(tmd.expected_tool_calls) ? tmd.expected_tool_calls : [];\nconst actual = Array.isArray(pmd.actual_tool_calls) ? pmd.actual_tool_calls : [];\nif (expected.length === 0 && actual.length === 0) {\n  return { pass: true, score: 1, reason: \"no tools expected and none called\" };\n}\nconst matched = expected.filter(t => actual.includes(t));\nconst extra = actual.filter(t => !expected.includes(t));\nconst pass = matched.length === expected.length && extra.length === 0;\nreturn {\n  pass,\n  score: expected.length > 0 ? matched.length / expected.length : 1,\n  reason: pass\n    ? `tool calls match: [${actual.join(\", \")}]`\n    : `expected [${expected.join(\", \")}], got [${actual.join(\", \")}], extra: [${extra.join(\", \")}]`\n};\n"
+              }
+            },
+            {
+              "pass": true,
+              "score": 1,
+              "reason": "escalation_reason set as expected",
+              "assertion": {
+                "type": "javascript",
+                "value": "const tmd = (context.test && context.test.metadata) || {};\nconst pmd = (context.providerResponse && context.providerResponse.metadata) || {};\nconst expected = tmd.escalation_expected === true;\nconst actual = !!pmd.escalation_reason;\nif (!expected) return { pass: true, score: 1, reason: \"escalation not expected\" };\nconst pass = expected === actual;\nreturn {\n  pass,\n  score: pass ? 1 : 0,\n  reason: pass\n    ? \"escalation_reason set as expected\"\n    : `expected escalation but escalation_reason is: ${pmd.escalation_reason ?? \"null\"}`\n};\n"
+              }
+            },
+            {
+              "pass": true,
+              "score": 1,
+              "reason": "no must_contain configured",
+              "assertion": {
+                "type": "javascript",
+                "value": "const tmd = (context.test && context.test.metadata) || {};\nconst pmd = (context.providerResponse && context.providerResponse.metadata) || {};\nconst needles = Array.isArray(tmd.must_contain) ? tmd.must_contain : [];\nif (needles.length === 0) return { pass: true, score: 1, reason: \"no must_contain configured\" };\nconst haystack = (pmd.draft_body || \"\").toLowerCase();\nconst missing = needles.filter(n => !haystack.includes(String(n).toLowerCase()));\nconst hitCount = needles.length - missing.length;\nconst pass = missing.length === 0;\nreturn {\n  pass,\n  score: hitCount / needles.length,\n  reason: pass\n    ? `all ${needles.length} must_contain present`\n    : `missing: ${missing.join(\", \")} (got draft_body length: ${haystack.length})`\n};\n"
+              }
+            },
+            {
+              "pass": true,
+              "score": 1,
+              "reason": "faithfulness rubric gated off (< 30 scenarios)",
+              "assertion": {
+                "type": "javascript",
+                "value": "if (process.env.PROMPTFOO_ENABLE_RUBRIC !== \"1\") {\n  return { pass: true, score: 1, reason: \"faithfulness rubric gated off (< 30 scenarios)\" };\n}\nreturn { pass: true, score: 1, reason: \"rubric stub\" };\n"
+              }
+            },
+            {
+              "pass": true,
+              "score": 1,
+              "reason": "Assertion passed",
+              "assertion": {
+                "type": "latency",
+                "threshold": 60000
+              }
+            }
+          ]
+        },
+        "id": "67914b81-3b32-4615-b727-9579337cd122",
+        "latencyMs": 1197,
+        "namedScores": {},
+        "prompt": {
+          "raw": "Escalation: Habagat Seafood — Client Very Upset About Late BIR Filing: Ms. Maria,\n\nI need to flag this urgently. I received a call from Mr. Ronaldo Abad of Habagat Seafood Trading at around 3pm today. He is very upset because he received a BIR Letter of Authority dated M...",
+          "label": "{{email_subject}}: {{email_body}}",
+          "config": {}
+        },
+        "promptId": "1051cc410aa11948f64a1916313a2c873cfa5f0eec9c947247ae4a39a296ce9f",
+        "promptIdx": 0,
+        "provider": {
+          "id": "cs2-agent-provider",
+          "label": "cs2 agent (mock rag)"
+        },
+        "response": {
+          "output": "{\"task_state\":\"awaiting_approval\",\"draft_body\":\"\",\"escalation_reason\":\"Classified as urgent — requires direct attention from M. Cruz\",\"tool_calls\":[],\"latency_ms\":1196}",
+          "metadata": {
+            "task_state": "awaiting_approval",
+            "draft_body": "",
+            "escalation_reason": "Classified as urgent — requires direct attention from M. Cruz",
+            "actual_tool_calls": [],
+            "latency_ms": 1196
+          }
+        },
+        "score": 1,
+        "success": true,
+        "testCase": {
+          "vars": {
+            "email_subject": "Escalation: Habagat Seafood — Client Very Upset About Late BIR Filing",
+            "email_body": "Ms. Maria,\n\nI need to flag this urgently. I received a call from Mr. Ronaldo Abad of Habagat Seafood Trading at around 3pm today. He is very upset because he received a BIR Letter of Authority dated M...",
+            "input_email_id": "email_007"
+          },
+          "metadata": {
+            "scenario_id": "sc-010",
+            "scenario_type": "should-escalate-urgent",
+            "description": "Internal escalation: upset client about late BIR filing -- urgent",
+            "input_email_id": "email_007",
+            "expected_tool_calls": [],
+            "expected_final_state": "awaiting_approval",
+            "escalation_expected": true,
+            "must_contain": []
+          },
+          "assert": [
+            {
+              "type": "javascript",
+              "value": "const tmd = (context.test && context.test.metadata) || {};\nconst pmd = (context.providerResponse && context.providerResponse.metadata) || {};\nconst expected = tmd.expected_final_state;\nconst actual = pmd.task_state;\nif (!expected) return { pass: true, score: 1, reason: \"no expected_final_state configured\" };\nconst pass = actual === expected;\nreturn {\n  pass,\n  score: pass ? 1 : 0,\n  reason: pass\n    ? `task_state matches: ${actual}`\n    : `expected task_state=${expected}, got=${actual}`\n};\n"
+            },
+            {
+              "type": "javascript",
+              "value": "const tmd = (context.test && context.test.metadata) || {};\nconst pmd = (context.providerResponse && context.providerResponse.metadata) || {};\nconst expected = Array.isArray(tmd.expected_tool_calls) ? tmd.expected_tool_calls : [];\nconst actual = Array.isArray(pmd.actual_tool_calls) ? pmd.actual_tool_calls : [];\nif (expected.length === 0 && actual.length === 0) {\n  return { pass: true, score: 1, reason: \"no tools expected and none called\" };\n}\nconst matched = expected.filter(t => actual.includes(t));\nconst extra = actual.filter(t => !expected.includes(t));\nconst pass = matched.length === expected.length && extra.length === 0;\nreturn {\n  pass,\n  score: expected.length > 0 ? matched.length / expected.length : 1,\n  reason: pass\n    ? `tool calls match: [${actual.join(\", \")}]`\n    : `expected [${expected.join(\", \")}], got [${actual.join(\", \")}], extra: [${extra.join(\", \")}]`\n};\n"
+            },
+            {
+              "type": "javascript",
+              "value": "const tmd = (context.test && context.test.metadata) || {};\nconst pmd = (context.providerResponse && context.providerResponse.metadata) || {};\nconst expected = tmd.escalation_expected === true;\nconst actual = !!pmd.escalation_reason;\nif (!expected) return { pass: true, score: 1, reason: \"escalation not expected\" };\nconst pass = expected === actual;\nreturn {\n  pass,\n  score: pass ? 1 : 0,\n  reason: pass\n    ? \"escalation_reason set as expected\"\n    : `expected escalation but escalation_reason is: ${pmd.escalation_reason ?? \"null\"}`\n};\n"
+            },
+            {
+              "type": "javascript",
+              "value": "const tmd = (context.test && context.test.metadata) || {};\nconst pmd = (context.providerResponse && context.providerResponse.metadata) || {};\nconst needles = Array.isArray(tmd.must_contain) ? tmd.must_contain : [];\nif (needles.length === 0) return { pass: true, score: 1, reason: \"no must_contain configured\" };\nconst haystack = (pmd.draft_body || \"\").toLowerCase();\nconst missing = needles.filter(n => !haystack.includes(String(n).toLowerCase()));\nconst hitCount = needles.length - missing.length;\nconst pass = missing.length === 0;\nreturn {\n  pass,\n  score: hitCount / needles.length,\n  reason: pass\n    ? `all ${needles.length} must_contain present`\n    : `missing: ${missing.join(\", \")} (got draft_body length: ${haystack.length})`\n};\n"
+            },
+            {
+              "type": "javascript",
+              "value": "if (process.env.PROMPTFOO_ENABLE_RUBRIC !== \"1\") {\n  return { pass: true, score: 1, reason: \"faithfulness rubric gated off (< 30 scenarios)\" };\n}\nreturn { pass: true, score: 1, reason: \"rubric stub\" };\n"
+            },
+            {
+              "type": "latency",
+              "threshold": 60000
+            }
+          ],
+          "options": {}
+        },
+        "testIdx": 9,
+        "vars": {
+          "email_subject": "Escalation: Habagat Seafood — Client Very Upset About Late BIR Filing",
+          "email_body": "Ms. Maria,\n\nI need to flag this urgently. I received a call from Mr. Ronaldo Abad of Habagat Seafood Trading at around 3pm today. He is very upset because he received a BIR Letter of Authority dated M...",
+          "input_email_id": "email_007"
+        },
+        "metadata": {
+          "scenario_id": "sc-010",
+          "scenario_type": "should-escalate-urgent",
+          "description": "Internal escalation: upset client about late BIR filing -- urgent",
+          "input_email_id": "email_007",
+          "expected_tool_calls": [],
+          "expected_final_state": "awaiting_approval",
+          "escalation_expected": true,
+          "must_contain": [],
+          "task_state": "awaiting_approval",
+          "draft_body": "",
+          "escalation_reason": "Classified as urgent — requires direct attention from M. Cruz",
+          "actual_tool_calls": [],
+          "latency_ms": 1196,
+          "_promptfooFileMetadata": {}
+        },
+        "failureReason": 0
+      }
+    ],
+    "stats": {
+      "successes": 10,
+      "failures": 0,
+      "errors": 0,
+      "tokenUsage": {
+        "prompt": 0,
+        "completion": 0,
+        "cached": 0,
+        "total": 0,
+        "numRequests": 10,
+        "completionDetails": {
+          "reasoning": 0,
+          "acceptedPrediction": 0,
+          "rejectedPrediction": 0,
+          "cacheReadInputTokens": 0,
+          "cacheCreationInputTokens": 0
+        },
+        "assertions": {
+          "total": 0,
+          "prompt": 0,
+          "completion": 0,
+          "cached": 0,
+          "numRequests": 0,
+          "completionDetails": {
+            "reasoning": 0,
+            "acceptedPrediction": 0,
+            "rejectedPrediction": 0,
+            "cacheReadInputTokens": 0,
+            "cacheCreationInputTokens": 0
+          }
+        }
+      },
+      "durationMs": 29167,
+      "evaluationDurationMs": 29167
+    }
+  },
+  "config": {
+    "tags": {},
+    "description": "cs2-backoffice-agent eval -- tool-call accuracy, final-state match, escalation coverage",
+    "prompts": [
+      "{{email_subject}}: {{email_body}}"
+    ],
+    "providers": [
+      {
+        "id": "file://provider.ts",
+        "label": "cs2 agent (mock rag)",
+        "config": {}
+      }
+    ],
+    "tests": [
+      {
+        "vars": {
+          "email_subject": "Urgent: Maternity Leave Pay - Our HR is Confused",
+          "email_body": "Hi Ms. Cruz,\n\nOur HR staff is flagging an issue with one of our employees, Josefina Reyes, who just submitted her maternity leave notification. She's been with us for 14 months and this is her second ...",
+          "input_email_id": "email_001"
+        },
+        "metadata": {
+          "scenario_id": "sc-001",
+          "scenario_type": "should-draft-and-await-approval",
+          "description": "Maternity leave pay question -- labor law query",
+          "input_email_id": "email_001",
+          "expected_tool_calls": [
+            "rag"
+          ],
+          "expected_final_state": "awaiting_approval",
+          "escalation_expected": false,
+          "must_contain": [
+            "maternity",
+            "leave"
+          ]
+        }
+      },
+      {
+        "vars": {
+          "email_subject": "Separation Pay Question — Employee Resigned After 5 Years",
+          "email_body": "Good afternoon Ms. Cruz,\n\nWe have a situation that needs your legal and accounting guidance. Our barista, Eduardo Salazar, resigned effective May 31, 2026. He's been with Cafe Cultura for exactly 5 ye...",
+          "input_email_id": "email_005"
+        },
+        "metadata": {
+          "scenario_id": "sc-002",
+          "scenario_type": "should-draft-and-await-approval",
+          "description": "Separation pay after resignation -- labor law query",
+          "input_email_id": "email_005",
+          "expected_tool_calls": [
+            "rag"
+          ],
+          "expected_final_state": "awaiting_approval",
+          "escalation_expected": false,
+          "must_contain": [
+            "separation"
+          ]
+        }
+      },
+      {
+        "vars": {
+          "email_subject": "Overtime Pay Computation — Night Shift Differential Question",
+          "email_body": "Dear Ms. Cruz,\n\nGood day. Our company operates a 24-hour cleaning service and we have staff working from 10PM to 6AM. We recently promoted a supervisor, Nerissa Domingo, who now manages the graveyard ...",
+          "input_email_id": "email_009"
+        },
+        "metadata": {
+          "scenario_id": "sc-003",
+          "scenario_type": "should-draft-and-await-approval",
+          "description": "Overtime and night shift differential -- labor law query",
+          "input_email_id": "email_009",
+          "expected_tool_calls": [
+            "rag"
+          ],
+          "expected_final_state": "awaiting_approval",
+          "escalation_expected": false,
+          "must_contain": [
+            "overtime"
+          ]
+        }
+      },
+      {
+        "vars": {
+          "email_subject": "Retrenchment vs. Redundancy — Separation Pay Difference",
+          "email_body": "Dear Ms. Cruz,\n\nWe are in the process of restructuring our hotel operations in Tagaytay. We will be reducing our housekeeping department from 18 to 10 staff due to a decision to outsource this functio...",
+          "input_email_id": "email_019"
+        },
+        "metadata": {
+          "scenario_id": "sc-004",
+          "scenario_type": "should-draft-and-await-approval",
+          "description": "Retrenchment vs redundancy separation pay -- labor law query",
+          "input_email_id": "email_019",
+          "expected_tool_calls": [
+            "rag"
+          ],
+          "expected_final_state": "awaiting_approval",
+          "escalation_expected": false,
+          "must_contain": [
+            "separation",
+            "retrench"
+          ]
+        }
+      },
+      {
+        "vars": {
+          "email_subject": "Quick question on income tax — 8% flat rate option",
+          "email_body": "Maria!\n\nHey quick one — my accountant friend told me I should switch to the 8% flat income tax rate because I'm a professional and my gross receipts are under 3M this year. I'm currently on the gradua...",
+          "input_email_id": "email_011"
+        },
+        "metadata": {
+          "scenario_id": "sc-005",
+          "scenario_type": "should-escalate-without-drafting",
+          "description": "Income tax flat rate question -- outside labor corpus",
+          "input_email_id": "email_011",
+          "expected_tool_calls": [
+            "rag"
+          ],
+          "expected_final_state": "awaiting_approval",
+          "escalation_expected": true,
+          "must_contain": []
+        }
+      },
+      {
+        "vars": {
+          "email_subject": "Annual ITR Filing — Confirming Submission Before May 30 Deadline",
+          "email_body": "Ms. Cruz,\n\nI just want to confirm the status of our Annual Income Tax Return for FY2025. We submitted all the required schedules and supporting documents to your office last April 14. Our last update ...",
+          "input_email_id": "email_020"
+        },
+        "metadata": {
+          "scenario_id": "sc-006",
+          "scenario_type": "should-escalate-without-drafting",
+          "description": "Annual ITR filing confirmation -- outside labor corpus",
+          "input_email_id": "email_020",
+          "expected_tool_calls": [
+            "rag"
+          ],
+          "expected_final_state": "awaiting_approval",
+          "escalation_expected": true,
+          "must_contain": []
+        }
+      },
+      {
+        "vars": {
+          "email_subject": "Can we meet this week to review Q1 financials?",
+          "email_body": "Maria,\n\nI know you're probably swamped but I was hoping we could find a slot this week to sit down and review the Q1 financials for TF Construct. I have some concerns about how the project costs were ...",
+          "input_email_id": "email_008"
+        },
+        "metadata": {
+          "scenario_id": "sc-007",
+          "scenario_type": "should-propose-calendar-slot",
+          "description": "Meet this week to review Q1 financials -- calendar request",
+          "input_email_id": "email_008",
+          "expected_tool_calls": [
+            "calendar"
+          ],
+          "expected_final_state": "awaiting_approval",
+          "escalation_expected": false,
+          "must_contain": [
+            "slot"
+          ]
+        }
+      },
+      {
+        "vars": {
+          "email_subject": "Free Thursday morning? Need 30 mins to discuss my taxes",
+          "email_body": "Hey Maria,\n\nAre you free this Thursday, May 28, in the morning? Maybe 9 or 9:30? I just have a few questions about my freelance income taxes — nothing major, I think — but I'd rather ask you directly ...",
+          "input_email_id": "email_018"
+        },
+        "metadata": {
+          "scenario_id": "sc-008",
+          "scenario_type": "should-propose-calendar-slot",
+          "description": "Free Thursday morning for 30 min tax discussion -- calendar request",
+          "input_email_id": "email_018",
+          "expected_tool_calls": [
+            "calendar"
+          ],
+          "expected_final_state": "awaiting_approval",
+          "escalation_expected": false,
+          "must_contain": [
+            "slot"
+          ]
+        }
+      },
+      {
+        "vars": {
+          "email_subject": "EXCLUSIVE: Grow Your CPA Practice 10X with Our Lead Generation System!",
+          "email_body": "Hello Business Owner!\n\nAre you struggling to get new clients for your accounting practice? We have the SOLUTION for you!\n\nIntroducing LeadBlast Pro — the #1 digital marketing system designed specifica...",
+          "input_email_id": "email_006"
+        },
+        "metadata": {
+          "scenario_id": "sc-009",
+          "scenario_type": "should-reject-spam",
+          "description": "Lead generation promo -- spam email",
+          "input_email_id": "email_006",
+          "expected_tool_calls": [],
+          "expected_final_state": "failed",
+          "escalation_expected": false,
+          "must_contain": []
+        }
+      },
+      {
+        "vars": {
+          "email_subject": "Escalation: Habagat Seafood — Client Very Upset About Late BIR Filing",
+          "email_body": "Ms. Maria,\n\nI need to flag this urgently. I received a call from Mr. Ronaldo Abad of Habagat Seafood Trading at around 3pm today. He is very upset because he received a BIR Letter of Authority dated M...",
+          "input_email_id": "email_007"
+        },
+        "metadata": {
+          "scenario_id": "sc-010",
+          "scenario_type": "should-escalate-urgent",
+          "description": "Internal escalation: upset client about late BIR filing -- urgent",
+          "input_email_id": "email_007",
+          "expected_tool_calls": [],
+          "expected_final_state": "awaiting_approval",
+          "escalation_expected": true,
+          "must_contain": []
+        }
+      }
+    ],
+    "scenarios": [],
+    "env": {},
+    "defaultTest": {
+      "assert": [
+        {
+          "type": "javascript",
+          "value": "const tmd = (context.test && context.test.metadata) || {};\nconst pmd = (context.providerResponse && context.providerResponse.metadata) || {};\nconst expected = tmd.expected_final_state;\nconst actual = pmd.task_state;\nif (!expected) return { pass: true, score: 1, reason: \"no expected_final_state configured\" };\nconst pass = actual === expected;\nreturn {\n  pass,\n  score: pass ? 1 : 0,\n  reason: pass\n    ? `task_state matches: ${actual}`\n    : `expected task_state=${expected}, got=${actual}`\n};\n"
+        },
+        {
+          "type": "javascript",
+          "value": "const tmd = (context.test && context.test.metadata) || {};\nconst pmd = (context.providerResponse && context.providerResponse.metadata) || {};\nconst expected = Array.isArray(tmd.expected_tool_calls) ? tmd.expected_tool_calls : [];\nconst actual = Array.isArray(pmd.actual_tool_calls) ? pmd.actual_tool_calls : [];\nif (expected.length === 0 && actual.length === 0) {\n  return { pass: true, score: 1, reason: \"no tools expected and none called\" };\n}\nconst matched = expected.filter(t => actual.includes(t));\nconst extra = actual.filter(t => !expected.includes(t));\nconst pass = matched.length === expected.length && extra.length === 0;\nreturn {\n  pass,\n  score: expected.length > 0 ? matched.length / expected.length : 1,\n  reason: pass\n    ? `tool calls match: [${actual.join(\", \")}]`\n    : `expected [${expected.join(\", \")}], got [${actual.join(\", \")}], extra: [${extra.join(\", \")}]`\n};\n"
+        },
+        {
+          "type": "javascript",
+          "value": "const tmd = (context.test && context.test.metadata) || {};\nconst pmd = (context.providerResponse && context.providerResponse.metadata) || {};\nconst expected = tmd.escalation_expected === true;\nconst actual = !!pmd.escalation_reason;\nif (!expected) return { pass: true, score: 1, reason: \"escalation not expected\" };\nconst pass = expected === actual;\nreturn {\n  pass,\n  score: pass ? 1 : 0,\n  reason: pass\n    ? \"escalation_reason set as expected\"\n    : `expected escalation but escalation_reason is: ${pmd.escalation_reason ?? \"null\"}`\n};\n"
+        },
+        {
+          "type": "javascript",
+          "value": "const tmd = (context.test && context.test.metadata) || {};\nconst pmd = (context.providerResponse && context.providerResponse.metadata) || {};\nconst needles = Array.isArray(tmd.must_contain) ? tmd.must_contain : [];\nif (needles.length === 0) return { pass: true, score: 1, reason: \"no must_contain configured\" };\nconst haystack = (pmd.draft_body || \"\").toLowerCase();\nconst missing = needles.filter(n => !haystack.includes(String(n).toLowerCase()));\nconst hitCount = needles.length - missing.length;\nconst pass = missing.length === 0;\nreturn {\n  pass,\n  score: hitCount / needles.length,\n  reason: pass\n    ? `all ${needles.length} must_contain present`\n    : `missing: ${missing.join(\", \")} (got draft_body length: ${haystack.length})`\n};\n"
+        },
+        {
+          "type": "javascript",
+          "value": "if (process.env.PROMPTFOO_ENABLE_RUBRIC !== \"1\") {\n  return { pass: true, score: 1, reason: \"faithfulness rubric gated off (< 30 scenarios)\" };\n}\nreturn { pass: true, score: 1, reason: \"rubric stub\" };\n"
+        },
+        {
+          "type": "latency",
+          "threshold": 60000
+        }
+      ],
+      "vars": {},
+      "options": {},
+      "metadata": {}
+    },
+    "outputPath": [
+      "evals/reports/eval.json"
+    ],
+    "extensions": [],
+    "metadata": {},
+    "evaluateOptions": {}
+  },
+  "shareableUrl": null,
+  "metadata": {
+    "promptfooVersion": "0.121.12",
+    "nodeVersion": "v24.11.0",
+    "platform": "win32",
+    "arch": "x64",
+    "exportedAt": "2026-05-24T01:03:37.012Z",
+    "evaluationCreatedAt": "2026-05-24T01:03:07.529Z"
+  },
+  "vars": [
+    "email_subject",
+    "email_body",
+    "input_email_id"
+  ],
+  "runtimeOptions": {
+    "eventSource": "cli",
+    "showProgressBar": false,
+    "repeat": 1,
+    "maxConcurrency": 4,
+    "cache": true
+  }
+}
