@@ -128,9 +128,11 @@ export type QueryResponseRefusal = {
 
 export type QueryResponse = QueryResponseAnswer | QueryResponseRefusal;
 
-// Discriminated union. Narrow on `refusal !== null`.
+// Discriminated union. Narrow with loose-equality null check so that
+// missing-property (undefined) values from non-contract callers also
+// classify as answers, not refusals. R-003 in cs3 CASE_STUDY.md.
 export function isRefusal(r: QueryResponse): r is QueryResponseRefusal {
-  return r.refusal !== null;
+  return r.refusal != null;
 }
 
 /** A single citation referenced inline in the answer.
