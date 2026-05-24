@@ -114,7 +114,7 @@ Faithfulness rubric (delegated to cs1 + cs4): cs2 does not re-implement faithful
 
 ## The numbers
 
-Numbers from the Phase 2 eval run (`npm run eval`, 10 scenarios, fixture-based mock rag via dependency injection). See `autonomous/logs/phase_2_eval_run2.log` for the raw output.
+Numbers from the Phase 2 eval run (`npm run eval`, 10 scenarios, fixture-based mock rag via dependency injection). See `evals/reports/eval.json` for the raw output.
 
 | Metric | Value | Threshold | Status |
 |--------|-------|-----------|--------|
